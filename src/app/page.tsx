@@ -83,10 +83,10 @@ export default function Home() {
               Wine With Pete
             </p>
             <h1 className="max-w-[15ch] font-serif text-[clamp(2.55rem,5.6vw,4.85rem)] font-medium leading-[0.98] tracking-[-0.035em] text-white">
-              Rebuilding the table in an age that keeps teaching us to leave it.
+              A table worth staying at.
             </h1>
             <p className="mt-7 max-w-xl text-base leading-7 text-white/82 sm:text-lg md:mt-8 md:text-xl md:leading-8">
-              Recipes to cook, wines to explore, stories from tables we&apos;ve shared, and ideas for bringing people together.
+              Recipes to discover, wines to explore, stories to share, and inspiration for bringing people together.
             </p>
             <div className="mt-9 flex flex-col items-start gap-5 sm:flex-row sm:items-center md:mt-10">
               <Link
