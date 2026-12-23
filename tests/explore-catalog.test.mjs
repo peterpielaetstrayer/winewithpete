@@ -26,15 +26,23 @@ test('accent-agnostic title and flexible keyword search work', () => {
   assert.deepEqual(queryExperiences(experiences, { term: 'chipotle wings' }).map(item => item.id), ['chipotle-lime-fire-wings']);
   assert.deepEqual(queryExperiences(experiences, { term: 'notice wine' }).map(item => item.id), ['learn-to-notice-wine']);
   assert.deepEqual(queryExperiences(experiences, { term: 'table score' }).map(item => item.id), ['set-a-table']);
+  assert.deepEqual(queryExperiences(experiences, { term: 'chocolate tart' }).map(item => item.id), ['giscours-vertical']);
+  assert.deepEqual(queryExperiences(experiences, { term: 'Korean BBQ' }).map(item => item.id), ['seoul-bowl-table']);
   assert.deepEqual(queryExperiences(experiences, { term: 'alien moon' }), []);
+});
+
+test('the curated collection leads with published work and keeps the test kitchen accessible', () => {
+  const results = queryExperiences(experiences);
+  assert.equal(results.at(-1)?.id, 'better-taco-night');
+  assert.ok(results.slice(0, -1).every(item => item.status === 'public'));
 });
 
 test('task intentions and delivery formats intersect without duplicating entries', () => {
   assert.deepEqual(queryExperiences(experiences, { intent: 'taste' }).map(item => item.id), ['learn-to-notice-wine', 'giscours-vertical']);
   assert.deepEqual(queryExperiences(experiences, { intent: 'read' }).map(item => item.id), ['giscours-vertical', 'seoul-bowl-table']);
-  assert.deepEqual(queryExperiences(experiences, { format: 'print' }).map(item => item.id), ['better-taco-night', 'learn-to-notice-wine']);
+  assert.deepEqual(queryExperiences(experiences, { format: 'print' }).map(item => item.id), ['learn-to-notice-wine', 'better-taco-night']);
   assert.deepEqual(queryExperiences(experiences, { intent: 'gather' }).map(item => item.id), [
-    'set-a-table', 'seoul-bowl-table', 'better-taco-night', 'chipotle-lime-fire-wings', 'giscours-vertical',
+    'set-a-table', 'seoul-bowl-table', 'chipotle-lime-fire-wings', 'giscours-vertical', 'better-taco-night',
   ]);
   assert.deepEqual(queryExperiences(experiences, { intent: 'gather', format: 'interactive' }).map(item => item.id), ['set-a-table', 'better-taco-night']);
   assert.deepEqual(queryExperiences(experiences, { intent: 'gather', order: 'az' }).map(item => item.id), [

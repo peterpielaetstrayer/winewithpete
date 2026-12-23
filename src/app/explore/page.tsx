@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, ArrowUpRight, BookOpen, Check, ChefHat, Compass, FileText, Search, SlidersHorizontal, Sparkles, Users, Wine, X } from 'lucide-react';
 
 import { experiences, type Experience } from '@/data/explore/experiences';
@@ -26,18 +26,21 @@ const coverThemes: Record<string, { background: string; foreground: string; labe
   'set-a-table': { background: '#533c32', foreground: '#f6ebd9', label: 'GATHER / YOUR WAY', monogram: 'TABLE' },
 };
 
-function ExperienceCard({ experience }: { experience: Experience }) {
+function ExperienceCard({ experience, format }: { experience: Experience; format: CatalogFormat }) {
   const cover = coverThemes[experience.id] ?? coverThemes['chipotle-lime-fire-wings'];
   // Archive photographs show the actual dinners. Recipe drafts retain designed
   // covers until photographs of those specific recipes have been verified.
   const hasVerifiedCover = EXPLORE_PHOTOS_ENABLED &&
     (experience.id === 'seoul-bowl-table' || experience.id === 'giscours-vertical' || experience.id === 'set-a-table');
-  const primary = experience.links.find(link => link.href === experience.primaryHref)!;
-  const others = experience.links.filter(link => link.href !== experience.primaryHref);
+  const primary = experience.links.find(link => link.format === format)
+    ?? experience.links.find(link => link.href === experience.primaryHref)!;
+  const others = experience.links.filter(link => link.href !== primary.href);
+  // The gathering planner is a separate HTML document behind a rewrite.
+  const Destination = primary.href === '/guides/set-a-table' ? 'a' : Link;
 
   return (
     <article data-experience-id={experience.id} className="group flex h-full min-w-0 flex-col overflow-hidden border border-black/15 bg-[#faf7f1]">
-      <Link href={experience.primaryHref} aria-label={'Open ' + experience.title} className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9c3d24]">
+      <Destination href={primary.href} aria-label={'Open ' + experience.title + (primary.format === 'print' ? ' for printing' : '')} className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9c3d24]">
         <div className="relative flex aspect-[16/9] min-h-[180px] flex-col justify-between overflow-hidden p-6 sm:p-7" style={{ backgroundColor: cover.background, color: cover.foreground }}>
           {hasVerifiedCover && (experience.id === 'giscours-vertical'
             ? <Image src="/images/tables/giscours-bottles-menu.webp" alt="Château Giscours bottles and the menu from the Wine With Pete vertical dinner" fill sizes="(max-width: 639px) 100vw, 50vw" className="object-cover object-[center_43%]" />
@@ -52,7 +55,7 @@ function ExperienceCard({ experience }: { experience: Experience }) {
             <ArrowUpRight size={24} strokeWidth={1.4} aria-hidden />
           </div>
         </div>
-      </Link>
+      </Destination>
       <div className="flex flex-1 flex-col p-6 sm:p-7">
         <div className="flex items-start justify-between gap-4">
           <p className="text-[10px] font-semibold uppercase tracking-[.20em] text-[#9c3d24]">{experience.eyebrow}</p>
@@ -62,9 +65,9 @@ function ExperienceCard({ experience }: { experience: Experience }) {
         <p className="mt-4 max-w-md text-sm leading-7 text-black/65">{experience.summary}</p>
         {experience.status === 'prototype' && <p className="mt-4 border-l-2 border-[#9c3d24] pl-3 text-xs leading-5 text-[#7b3a2b]">{experience.previewLabel ?? 'Working preview · Under review'}</p>}
         <div className="mt-auto pt-8">
-          <Link href={experience.primaryHref} className="inline-flex min-h-11 items-center gap-2 border-b border-[#9c3d24] pb-1 text-xs font-semibold uppercase tracking-[.15em] text-[#9c3d24] hover:text-[#672718] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9c3d24]">
+          <Destination href={primary.href} className="inline-flex min-h-11 items-center gap-2 border-b border-[#9c3d24] pb-1 text-xs font-semibold uppercase tracking-[.15em] text-[#9c3d24] hover:text-[#672718] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9c3d24]">
             {primary.label} <ArrowRight size={16} aria-hidden/>
-          </Link>
+          </Destination>
           {others.length > 0 && (
             <div className="mt-5 flex flex-wrap gap-x-5 gap-y-3 border-t border-black/10 pt-4">
               {others.map(link => (
@@ -87,6 +90,22 @@ export default function ExplorePage() {
   const [format, setFormat] = useState<CatalogFormat>('all');
   const [order, setOrder] = useState<CatalogOrder>('curated');
   const [pages, setPages] = useState(1);
+  // Keep each visit independent. Never put free-text searches in a URL or analytics.
+  useEffect(() => {
+    const saved = window.history.state?.wwpExplore;
+    if (!saved) return;
+    if (typeof saved.term === 'string') setTerm(saved.term);
+    if (intentions.some(item => item.value === saved.intent)) setIntent(saved.intent);
+    if (['all', 'recipe', 'interactive', 'print', 'story'].includes(saved.format)) setFormat(saved.format);
+    if (saved.order === 'az') setOrder('az');
+    if (Number.isSafeInteger(saved.pages) && saved.pages > 0) setPages(saved.pages);
+  }, []);
+
+  function rememberCollection() {
+    const wwpExplore = { term, intent, format, order, pages };
+    window.history.replaceState({ ...window.history.state, wwpExplore }, '');
+  }
+
   const results = useMemo(() => queryExperiences(experiences, { term, intent, format, order }), [term, intent, format, order]);
   const visible = useMemo(() => visiblePage(results, pages), [results, pages]);
   const hasFilters = term.length > 0 || intent !== 'all' || format !== 'all' || order !== 'curated';
@@ -188,8 +207,10 @@ export default function ExplorePage() {
 
           {results.length > 0 ? (
             <>
-              <div data-testid="explore-results" className="mt-7 grid gap-5 sm:grid-cols-2 xl:gap-7">
-                {visible.map(item => <ExperienceCard key={item.id} experience={item}/>)}
+              <div data-testid="explore-results" onClickCapture={event => {
+                if (event.target instanceof Element && event.target.closest('a[href]')) rememberCollection();
+              }} className="mt-7 grid gap-5 sm:grid-cols-2 xl:gap-7">
+                {visible.map(item => <ExperienceCard key={item.id} experience={item} format={format}/>)}
               </div>
               {visible.length < results.length && <div className="mt-9 flex flex-col items-center gap-4 border-t border-black/15 pt-7">
                 <p className="text-sm text-black/55">Showing {visible.length} of {results.length} experiences</p>

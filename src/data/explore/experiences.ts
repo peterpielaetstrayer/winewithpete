@@ -51,7 +51,7 @@ export const experiences: readonly Experience[] = [
     previewLabel: 'Kitchen-test preview · Not a final recipe',
     minutes: 35,
     spotlight: '01',
-    rank: 1,
+    rank: 7,
   },
   {
     id: 'chipotle-lime-fire-wings',
@@ -110,7 +110,8 @@ export const experiences: readonly Experience[] = [
     summary: 'Four vintages, one table, and an evening designed to make room for shared observation.',
     note: 'A look back at the dinner, with photos and selections from the menu.',
     intents: ['taste', 'gather', 'read'],
-    tags: ['wine', 'vertical', 'tasting', 'red wine', 'Bordeaux', 'Margaux', '2015', '2016', '2017', '2018'],
+    tags: ['wine', 'vertical', 'tasting', 'red wine', 'Bordeaux', 'Margaux', '2015', '2016', '2017', '2018',
+      'mushroom toast', 'pear', 'prosciutto', 'New York strip', 'duck-fat potatoes', 'broccolini', 'cheese', 'chocolate tart', 'dessert'],
     links: [
       { format: 'story', label: 'Read the table story', href: '/tables/chateau-giscours-vertical' },
     ],
@@ -126,7 +127,7 @@ export const experiences: readonly Experience[] = [
     summary: 'Korean barbecue bowls, four sauces, and what happened when everyone helped build the meal.',
     note: 'Historical table story. There is no standalone cooking guide for this dinner yet.',
     intents: ['gather', 'read'],
-    tags: ['Korean', 'barbecue', 'bowls', 'sauces', 'hosting', 'choice', 'table'],
+    tags: ['Korean', 'barbecue', 'BBQ', 'bowls', 'sauces', 'hosting', 'choice', 'table'],
     links: [
       { format: 'story', label: 'Read the table story', href: '/tables/seoul-bowl-table' },
     ],

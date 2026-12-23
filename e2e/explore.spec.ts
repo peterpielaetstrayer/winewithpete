@@ -130,3 +130,45 @@ test('approved editorial photos load at real browser widths', async ({ page }) =
     await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0), { timeout: 15_000 }).toBe(true);
   }
 });
+
+test('a dinner search survives Back and gives the reader a tasting to try', async ({ page }) => {
+  await page.goto('/explore');
+  const search = page.getByRole('searchbox', { name: 'Search the collection' });
+  await page.getByRole('button', { name: 'Stories', exact: true }).click();
+  await search.fill('chocolate tart');
+  await page.getByText('Format & sort').click();
+  await page.getByLabel('Filter by format').selectOption('story');
+  await page.getByLabel('Sort experiences').selectOption('az');
+  const results = page.getByTestId('explore-results');
+  await results.getByRole('link', { name: 'Read the table story' }).click();
+  await expect(page.getByRole('link', { name: 'Try the tasting lesson' })).toHaveAttribute('href', '/guides/learn-to-notice-wine');
+  await page.goBack();
+  await expect(search).toHaveValue('chocolate tart');
+  await expect(page.getByRole('button', { name: 'Stories', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[aria-label="Filter by format"]')).toHaveValue('story');
+  await expect(page.locator('[aria-label="Sort experiences"]')).toHaveValue('az');
+  await expect(results.locator('article')).toHaveCount(1);
+  await expect(page).toHaveURL(/\/explore$/);
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(results.locator('article')).toHaveCount(6);
+});
+
+test('print results open the printable version and keep the lesson available', async ({ page }) => {
+  await page.goto('/explore');
+  await page.getByText('Format & sort').click();
+  await page.getByLabel('Filter by format').selectOption('print');
+  const card = page.locator('[data-experience-id="learn-to-notice-wine"]');
+  await expect(card.getByRole('link').first()).toHaveAttribute('href', '/guides/learn-to-notice-wine/print');
+  await expect(card.getByRole('link').nth(1)).toHaveAttribute('href', '/guides/learn-to-notice-wine/print');
+  await expect(card.getByRole('link', { name: 'Try the tasting lesson' })).toHaveAttribute('href', '/guides/learn-to-notice-wine');
+});
+
+test('a reader can plan a gathering directly from the Seoul dinner or Gather', async ({ page }) => {
+  for (const route of ['/tables/seoul-bowl-table', '/gather']) {
+    await page.goto(route);
+    await expect(page.getByRole('navigation', { name: 'Footer navigation' }).getByRole('link', { name: 'Explore' })).toHaveAttribute('href', '/explore');
+    await page.locator('a[href="/guides/set-a-table"]').click();
+    await expect(page).toHaveURL(/\/guides\/set-a-table$/);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/Set a table\s*worth staying at/i);
+  }
+});

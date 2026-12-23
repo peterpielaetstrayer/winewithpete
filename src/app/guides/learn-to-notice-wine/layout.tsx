@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/guides/learn-to-notice-wine' },
   title: 'Learn to Notice Wine · A Field Lesson | Wine With Pete',
   description: 'A beginner-friendly, self-paced exercise in paying attention, finding your own tasting language, and returning to the glass with curiosity.',
 };

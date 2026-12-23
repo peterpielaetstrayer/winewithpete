@@ -83,6 +83,12 @@ export default function SeoulBowlTablePage() {
             <p className="mt-7 text-base leading-7 text-black/60">
               That is a design principle worth carrying forward: the meal can leave room for preference while still giving everyone reasons to pass, compare, recommend, and look up from their own plate.
             </p>
+            <p className="mt-6 font-crimson text-xl leading-7">
+              At your next dinner, what could you leave for everyone to finish together? It might be as simple as putting two sauces in the middle of the table.
+            </p>
+            <a href="/guides/set-a-table" className="mt-5 inline-flex min-h-11 items-center gap-2 border-b border-[#9c3d24] text-sm font-semibold text-[#86341e] hover:text-[#672718] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9c3d24]">
+              Plan your own gathering <span aria-hidden="true">→</span>
+            </a>
           </div>
         </div>
       </section>

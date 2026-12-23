@@ -55,10 +55,10 @@ export function EventCard({ event }: EventCardProps) {
   if (isSubmitted) {
     return (
       <article className="border border-black/15 p-7">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#9c3d24]">RSVP confirmed</p>
-        <h3 className="mt-4 font-serif text-3xl">Your chair is saved.</h3>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#9c3d24]">RSVP received</p>
+        <h3 className="mt-4 font-serif text-3xl">Your place is pending confirmation.</h3>
         <p className="mt-4 text-sm leading-6 text-black/58">
-          You&apos;re on the list for {event.title}. We&apos;ll send the details to your email.
+          Thanks for requesting a place at {event.title}.
         </p>
         <button
           type="button"
@@ -149,7 +149,7 @@ export function EventCard({ event }: EventCardProps) {
               disabled={isSubmitting}
               className="min-h-11 flex-1 bg-[#9c3d24] px-4 text-xs font-semibold uppercase tracking-[0.15em] text-white disabled:opacity-50"
             >
-              {isSubmitting ? 'Saving…' : 'Save my chair'}
+              {isSubmitting ? 'Sending…' : 'Request a place'}
             </button>
           </div>
         </form>
