@@ -27,6 +27,12 @@ const coverThemes: Record<string, { background: string; foreground: string; labe
   'set-a-table': { background: '#533c32', foreground: '#f6ebd9', label: 'GATHER / YOUR WAY', monogram: 'TABLE' },
 };
 
+// Use document navigation for the standalone planner and for recipe fragments.
+// The browser can then resolve the target against the full server-rendered guide.
+function destinationFor(href: string) {
+  return href === '/guides/set-a-table' || href.includes('#') ? 'a' : Link;
+}
+
 function ExperienceCard({ experience, format, term }: { experience: Experience; format: CatalogFormat; term: string }) {
   const cover = coverThemes[experience.id] ?? coverThemes['chipotle-lime-fire-wings'];
   // Archive photographs show the actual dinners. Recipe drafts retain designed
@@ -43,8 +49,7 @@ function ExperienceCard({ experience, format, term }: { experience: Experience; 
   const primary = directRecipe ?? experience.links.find(link => link.format === format)
     ?? experience.links.find(link => link.href === experience.primaryHref)!;
   const others = experience.links.filter(link => link.href !== primary.href);
-  // The gathering planner is a separate HTML document behind a rewrite.
-  const Destination = primary.href === '/guides/set-a-table' ? 'a' : Link;
+  const Destination = destinationFor(primary.href);
 
   return (
     <article data-experience-id={experience.id} className="group flex h-full min-w-0 flex-col overflow-hidden border border-black/15 bg-[#faf7f1]">
@@ -78,12 +83,15 @@ function ExperienceCard({ experience, format, term }: { experience: Experience; 
           </Destination>
           {others.length > 0 && (
             <div className="mt-5 flex flex-wrap gap-x-5 gap-y-3 border-t border-black/10 pt-4">
-              {others.map(link => (
-                <Link key={link.href} href={link.href} className="inline-flex min-h-10 items-center gap-1 text-xs text-black/65 underline decoration-black/25 underline-offset-4 hover:text-[#9c3d24]">
-                  {link.format === 'print' ? <FileText size={14} aria-hidden/> : <Sparkles size={14} aria-hidden/>}
-                  {link.label}{link.prototype ? ' · Preview' : ''}
-                </Link>
-              ))}
+              {others.map(link => {
+                const Alternate = destinationFor(link.href);
+                return (
+                  <Alternate key={link.href} href={link.href} className="inline-flex min-h-10 items-center gap-1 text-xs text-black/65 underline decoration-black/25 underline-offset-4 hover:text-[#9c3d24]">
+                    {link.format === 'print' ? <FileText size={14} aria-hidden/> : <Sparkles size={14} aria-hidden/>}
+                    {link.label}{link.prototype ? ' · Preview' : ''}
+                  </Alternate>
+                );
+              })}
             </div>
           )}
         </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowUp, Printer } from 'lucide-react';
 import styles from './cabana.module.css';
 
@@ -78,6 +78,24 @@ function RecipeFoot({ id }: { id: 'wedges' | 'chimichurri' }) {
 
 export default function Cabana() {
   const [half, setHalf] = useState(false);
+  useEffect(() => {
+    // If layout or hydration lost the original fragment, recover its position once.
+    // Leave Back/Forward restoration and subsequent reader scrolling alone.
+    const fragment = window.location.hash;
+    if (!['#menu', '#wedges', '#chimichurri'].includes(fragment)) return;
+    const [entry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+    if (entry?.type === 'back_forward') return;
+    const frame = window.requestAnimationFrame(() => {
+      if (window.location.hash !== fragment) return;
+      const section = document.getElementById(fragment.slice(1));
+      const heading = section?.querySelector('h2')?.getBoundingClientRect();
+      if (section && heading && (heading.top < 55 || heading.bottom > window.innerHeight)) {
+        section.scrollIntoView({ block: 'start', behavior: 'instant' });
+        section.focus({ preventScroll: true });
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
   return (
     <div className={styles.guide} id="cabana">
       <div className={styles.trail}>
