@@ -134,6 +134,9 @@ export default function GatherPage() {
             <p className="mt-5 max-w-2xl text-lg leading-8 text-black/62">
               Start with the kind of gathering you want to create. We can figure out the table from there.
             </p>
+            <a href="/guides/set-a-table" className="mt-5 inline-flex min-h-11 items-center gap-2 border-b border-[#9c3d24] text-sm font-semibold text-[#86341e] hover:text-[#672718] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9c3d24]">
+              Plan it yourself with the free guide <span aria-hidden="true">→</span>
+            </a>
           </div>
           <div className="flex flex-col gap-4 sm:flex-row">
             <Link href="/signature-table" className="inline-flex min-h-12 items-center justify-center bg-[#9c3d24] px-6 text-xs font-semibold uppercase tracking-[0.18em] text-white">

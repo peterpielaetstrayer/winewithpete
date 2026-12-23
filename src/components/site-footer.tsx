@@ -18,6 +18,7 @@ export function SiteFooter() {
           </div>
 
           <nav aria-label="Footer navigation" className="space-y-3 text-sm text-white/68">
+            <Link href="/explore" className="block transition-colors hover:text-white">Explore</Link>
             <Link href="/gather" className="block transition-colors hover:text-white">Gather</Link>
             <Link href="/journal" className="block transition-colors hover:text-white">Journal</Link>
             <Link href="/tables" className="block transition-colors hover:text-white">Tables</Link>

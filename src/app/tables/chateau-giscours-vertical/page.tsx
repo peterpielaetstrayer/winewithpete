@@ -155,6 +155,12 @@ export default function GiscoursTablePage() {
           <p className="mt-4 max-w-md text-base leading-7 text-black/65">
             Cheese and chocolate tarts gave us one more reason to stay at the table and return to the wines.
           </p>
+          <p className="mt-6 max-w-md font-crimson text-xl leading-7">
+            Try this with one glass. Take a sip, have a bite of cheese, then come back to the wine. What do you notice the second time?
+          </p>
+          <Link href="/guides/learn-to-notice-wine" className="mt-5 inline-flex min-h-11 items-center gap-2 border-b border-[#9c3d24] text-sm font-semibold text-[#86341e] hover:text-[#672718] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9c3d24]">
+            Try the tasting lesson <span aria-hidden="true">→</span>
+          </Link>
         </div>
       </section>
 
