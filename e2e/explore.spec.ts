@@ -43,8 +43,8 @@ test('private gathering inquiry composer prepares an email without sending or st
 test('Explore has honest deduplicated content and no mobile overflow', async ({ page }) => {
   await page.goto('/explore');
   await expect(page.getByRole('heading', { name: 'A good evening starts somewhere.' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: '6 experiences' })).toBeVisible();
-  await expect(page.locator('[data-testid="explore-results"] > article')).toHaveCount(6);
+  await expect(page.getByRole('heading', { name: '7 experiences' })).toBeVisible();
+  await expect(page.locator('[data-testid="explore-results"] > article')).toHaveCount(7);
   await expect(page.locator('[data-experience-id="giscours-vertical"]')).toHaveCount(1);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /index, follow/);
   const width = await page.evaluate(() => ({ screen: window.innerWidth, actual: document.documentElement.scrollWidth }));
@@ -58,7 +58,7 @@ test('search ignores accents and clear action restores catalog', async ({ page }
   await expect(page.locator('[data-experience-id="giscours-vertical"]')).toBeVisible();
   await expect(page.locator('[data-experience-id="better-taco-night"]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Clear search' }).click();
-  await expect(page.locator('[data-testid="explore-results"] > article')).toHaveCount(6);
+  await expect(page.locator('[data-testid="explore-results"] > article')).toHaveCount(7);
 });
 
 test('task and format filters compose, and empty results can be reset', async ({ page }) => {
@@ -70,7 +70,7 @@ test('task and format filters compose, and empty results can be reset', async ({
   await page.getByRole('combobox', { name: 'Filter by format' }).selectOption('recipe');
   await expect(page.getByText('Nothing on this shelf yet.')).toBeVisible();
   await page.getByRole('button', { name: 'See the whole collection' }).click();
-  await expect(page.locator('[data-testid="explore-results"] > article')).toHaveCount(6);
+  await expect(page.locator('[data-testid="explore-results"] > article')).toHaveCount(7);
   await page.getByRole('combobox', { name: 'Filter by format' }).selectOption('print');
   await expect(page.locator('[data-testid="explore-results"] > article')).toHaveCount(2);
   await expect(page.locator('[data-experience-id="better-taco-night"]')).toBeVisible();
@@ -150,7 +150,7 @@ test('a dinner search survives Back and gives the reader a tasting to try', asyn
   await expect(results.locator('article')).toHaveCount(1);
   await expect(page).toHaveURL(/\/explore$/);
   await page.getByRole('button', { name: 'Clear filters' }).click();
-  await expect(results.locator('article')).toHaveCount(6);
+  await expect(results.locator('article')).toHaveCount(7);
 });
 
 test('print results open the printable version and keep the lesson available', async ({ page }) => {
@@ -171,4 +171,48 @@ test('a reader can plan a gathering directly from the Seoul dinner or Gather', a
     await expect(page).toHaveURL(/\/guides\/set-a-table$/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/Set a table\s*worth staying at/i);
   }
+});
+
+test('one Cabana recipe leads back to the menu and its companion without losing progress', async ({ page }) => {
+  await page.goto('/explore');
+  await page.getByRole('searchbox').fill('potatoes');
+  const preview = page.locator('[data-experience-id="cabana-supper"]');
+  await preview.getByRole('link', { name: /Crispy herb potato wedges/ }).click();
+  await expect(page).toHaveURL(/cabana-supper#wedges$/);
+  const wedges = page.locator('#wedges');
+  const sauce = page.locator('#chimichurri');
+  await expect(wedges.getByRole('heading', { level: 2 })).toBeInViewport();
+  await expect(wedges).toContainText('3 lb');
+  await wedges.getByRole('button', { name: /One pan/ }).click();
+  await expect(wedges).toContainText('1½ lb');
+  await expect(wedges).toContainText('⅜ tsp');
+  await expect(wedges).toContainText('Untested half batch');
+  await wedges.getByRole('checkbox').first().check();
+  await wedges.getByRole('link', { name: 'Back to the menu' }).click();
+  await expect(page.locator('#menu-heading')).toBeInViewport();
+  await page.getByRole('link', { name: 'Make the chimichurri' }).click();
+  await expect(sauce.getByRole('heading', { level: 2 })).toBeInViewport();
+  await expect(sauce).toContainText('About 2 cups');
+  await sauce.getByRole('checkbox').first().check();
+  await page.getByRole('link', { name: 'Wedges', exact: true }).click();
+  await expect(wedges.getByRole('checkbox').first()).toBeChecked();
+  await wedges.getByRole('button', { name: /Two pans/ }).click();
+  await expect(wedges.getByRole('checkbox').first()).not.toBeChecked();
+  await expect(sauce.getByRole('checkbox').first()).toBeChecked();
+  await expect(wedges).toContainText('6–8 side portions');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+});
+
+test('a named Cabana recipe opens directly from its search result', async ({ page }) => {
+  await page.goto('/explore');
+  const search = page.getByRole('searchbox');
+  const cover = page.locator('[data-experience-id="cabana-supper"] a').first();
+  await search.fill('Cabana');
+  await expect(cover).toHaveAttribute('href', '/guides/cabana-supper');
+  await search.fill('potatoes');
+  await expect(cover).toHaveAttribute('href', '/guides/cabana-supper#wedges');
+  await search.fill('chimichurri');
+  await expect(cover).toHaveAttribute('href', '/guides/cabana-supper#chimichurri');
+  await cover.click();
+  await expect(page.locator('#sauce-heading')).toBeInViewport();
 });

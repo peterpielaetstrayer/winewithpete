@@ -6,7 +6,7 @@ import { PAGE_SIZE, normalizeSearch, queryExperiences, validateCatalog, visibleP
 
 test('catalog has unique verified destinations and one entry per experience', () => {
   assert.deepEqual(validateCatalog(experiences), []);
-  assert.equal(experiences.length, 6);
+  assert.equal(experiences.length, 7);
   const wineLesson = experiences.find(item => item.id === 'learn-to-notice-wine');
   assert.equal(wineLesson?.status, 'public');
   assert.ok(wineLesson?.links.every(link => !link.prototype));
@@ -33,8 +33,8 @@ test('accent-agnostic title and flexible keyword search work', () => {
 
 test('the curated collection leads with published work and keeps the test kitchen accessible', () => {
   const results = queryExperiences(experiences);
-  assert.equal(results.at(-1)?.id, 'better-taco-night');
-  assert.ok(results.slice(0, -1).every(item => item.status === 'public'));
+  assert.deepEqual(results.slice(-2).map(item => item.id), ['better-taco-night', 'cabana-supper']);
+  assert.ok(results.slice(0, -2).every(item => item.status === 'public'));
 });
 
 test('task intentions and delivery formats intersect without duplicating entries', () => {
@@ -53,10 +53,10 @@ test('task intentions and delivery formats intersect without duplicating entries
 
 test('A-Z order and pagination preserve predictable browse behavior', () => {
   assert.deepEqual(queryExperiences(experiences, { order: 'az' }).map(item => item.title), [
-    'Château Giscours Vertical', 'Chipotle Lime Fire Wings', 'Learn to Notice Wine', 'Set a Table Worth Staying At', 'The Better Taco Night', 'The Seoul Bowl Table',
+    'Château Giscours Vertical', 'Chipotle Lime Fire Wings', 'Learn to Notice Wine', 'Set a Table Worth Staying At', 'The Better Taco Night', 'The Cabana Supper', 'The Seoul Bowl Table',
   ]);
   assert.equal(PAGE_SIZE, 12);
-  assert.equal(visiblePage(experiences, 1).length, 6);
+  assert.equal(visiblePage(experiences, 1).length, 7);
 });
 
 test('500 generated test records remain filterable, paginated and unique', () => {
@@ -86,4 +86,15 @@ test('integrity checks identify duplicate IDs, paths and unsupported sources', (
   const issues = validateCatalog([{ ...original, primaryHref: 'https://private.example' }, original, original]);
   assert.ok(issues.some(issue => issue.includes('Nonlocal primary destination')));
   assert.ok(issues.some(issue => issue.includes('Duplicate experience id')));
+});
+
+test('Cabana is one kitchen preview with direct links for both recipes', () => {
+  for (const term of ['potato wedges', 'potatoes', 'chimichurri', 'cabana', 'sheet pan']) {
+    const results = queryExperiences(experiences, { term, intent: 'cook', format: 'recipe' });
+    assert.deepEqual(results.map(item => item.id), ['cabana-supper']);
+    assert.equal(results[0].status, 'prototype');
+    assert.deepEqual(results[0].links.map(link => link.href), [
+      '/guides/cabana-supper', '/guides/cabana-supper#wedges', '/guides/cabana-supper#chimichurri',
+    ]);
+  }
 });

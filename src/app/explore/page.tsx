@@ -7,7 +7,7 @@ import { ArrowRight, ArrowUpRight, BookOpen, Check, ChefHat, Compass, FileText, 
 
 import { experiences, type Experience } from '@/data/explore/experiences';
 import { EditorialPhoto, ExploreEditorial, ExploreEditorialAfterCollection, EXPLORE_PHOTOS_ENABLED } from '@/components/explore/explore-editorial';
-import { PAGE_SIZE, queryExperiences, visiblePage, type CatalogIntent, type CatalogFormat, type CatalogOrder } from '@/lib/explore/catalog';
+import { PAGE_SIZE, normalizeSearch, queryExperiences, visiblePage, type CatalogIntent, type CatalogFormat, type CatalogOrder } from '@/lib/explore/catalog';
 
 const intentions: { value: CatalogIntent; label: string; description: string; icon: typeof Compass }[] = [
   { value: 'all', label: 'Everything', description: 'Browse the collection', icon: Compass },
@@ -18,6 +18,7 @@ const intentions: { value: CatalogIntent; label: string; description: string; ic
 ];
 
 const coverThemes: Record<string, { background: string; foreground: string; label: string; monogram: string }> = {
+  'cabana-supper': { background: '#153f34', foreground: '#f9d095', label: 'THE CABANA SUPPER / MENU & RECIPES', monogram: 'AUG' },
   'better-taco-night': { background: '#853d2f', foreground: '#f8e3cc', label: 'CRAVINGS, REBUILT', monogram: '01' },
   'learn-to-notice-wine': { background: '#4a3039', foreground: '#f0ddd2', label: 'LEARN TO NOTICE', monogram: 'TASTE' },
   'chipotle-lime-fire-wings': { background: '#333a29', foreground: '#f0e4c8', label: 'COOK / WITH FIRE', monogram: 'FIRE' },
@@ -26,13 +27,20 @@ const coverThemes: Record<string, { background: string; foreground: string; labe
   'set-a-table': { background: '#533c32', foreground: '#f6ebd9', label: 'GATHER / YOUR WAY', monogram: 'TABLE' },
 };
 
-function ExperienceCard({ experience, format }: { experience: Experience; format: CatalogFormat }) {
+function ExperienceCard({ experience, format, term }: { experience: Experience; format: CatalogFormat; term: string }) {
   const cover = coverThemes[experience.id] ?? coverThemes['chipotle-lime-fire-wings'];
   // Archive photographs show the actual dinners. Recipe drafts retain designed
   // covers until photographs of those specific recipes have been verified.
   const hasVerifiedCover = EXPLORE_PHOTOS_ENABLED &&
     (experience.id === 'seoul-bowl-table' || experience.id === 'giscours-vertical' || experience.id === 'set-a-table');
-  const primary = experience.links.find(link => link.format === format)
+  const dishWords = normalizeSearch(term).replace(/\bpotatoes\b/g, 'potato').split(' ')
+    .filter(word => word.length >= 3 && !normalizeSearch(experience.title).includes(word));
+  const matchingRecipes = experience.links.filter(link =>
+    link.format === 'recipe' && dishWords.some(word => normalizeSearch(link.label).includes(word))
+  );
+  const directRecipe = (format === 'all' || format === 'recipe') && matchingRecipes.length === 1
+    ? matchingRecipes[0] : undefined;
+  const primary = directRecipe ?? experience.links.find(link => link.format === format)
     ?? experience.links.find(link => link.href === experience.primaryHref)!;
   const others = experience.links.filter(link => link.href !== primary.href);
   // The gathering planner is a separate HTML document behind a rewrite.
@@ -210,7 +218,7 @@ export default function ExplorePage() {
               <div data-testid="explore-results" onClickCapture={event => {
                 if (event.target instanceof Element && event.target.closest('a[href]')) rememberCollection();
               }} className="mt-7 grid gap-5 sm:grid-cols-2 xl:gap-7">
-                {visible.map(item => <ExperienceCard key={item.id} experience={item} format={format}/>)}
+                {visible.map(item => <ExperienceCard key={item.id} experience={item} format={format} term={term}/>)}
               </div>
               {visible.length < results.length && <div className="mt-9 flex flex-col items-center gap-4 border-t border-black/15 pt-7">
                 <p className="text-sm text-black/55">Showing {visible.length} of {results.length} experiences</p>

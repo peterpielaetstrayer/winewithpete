@@ -35,6 +35,24 @@ export type Experience = {
 
 export const experiences: readonly Experience[] = [
   {
+    id: 'cabana-supper',
+    title: 'The Cabana Supper',
+    eyebrow: 'From the table · August 2026',
+    summary: 'Borrow an August menu or make just the crispy herb potato wedges with a bowl of hand-chopped chimichurri.',
+    note: 'Six dishes and two working recipes. The one-pan option is an untested adaptation.',
+    intents: ['cook'],
+    tags: ['cabana', 'potatoes', 'roast', 'herbs', 'garlic', 'parsley', 'cilantro', 'sauce', 'sheet pan', 'supper', 'side dish'],
+    links: [
+      { format: 'interactive', label: 'See the supper menu', href: '/guides/cabana-supper', prototype: true },
+      { format: 'recipe', label: 'Crispy herb potato wedges', href: '/guides/cabana-supper#wedges', prototype: true },
+      { format: 'recipe', label: 'Cabana chimichurri', href: '/guides/cabana-supper#chimichurri', prototype: true },
+    ],
+    primaryHref: '/guides/cabana-supper',
+    status: 'prototype',
+    previewLabel: 'Kitchen preview · Repeat cook pending',
+    rank: 8,
+  },
+  {
     id: 'better-taco-night',
     title: 'The Better Taco Night',
     eyebrow: 'Cravings, Rebuilt · No. 01',
