@@ -2,209 +2,330 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowUp, Printer } from 'lucide-react';
-import styles from './cabana.module.css';
+import { ArrowLeft, ArrowUp, ArrowUpRight, Bookmark, Check, Printer } from 'lucide-react';
+import { halfWedges, recipes, type Dish } from './recipes';
+import { makePlan } from './plan';
+import s from './cabana.module.css';
 
-// Adapted from The Cabana Supper v4, pp. 2, 5 and 9. Only the potatoes scale.
-// Preserve kitchen fractions explicitly, especially ¾ tsp → ⅜ tsp.
-const potatoes = [
-  ['3 lb', '1½ lb', 'Yukon Gold or yellow potatoes'],
-  ['¼ cup', '2 tbsp', 'extra-virgin olive oil'],
-  ['2 tsp', '1 tsp', 'kosher salt, plus extra for the water and finish'],
-  ['1 tsp', '½ tsp', 'smoked paprika'],
-  ['1 tsp', '½ tsp', 'garlic powder'],
-  ['¾ tsp', '⅜ tsp', 'freshly ground black pepper'],
-  ['1 tsp', '½ tsp', 'dried oregano'],
-  ['Zest of 1', 'Zest of ½', 'lemon'],
-  ['Optional', 'Optional', 'chopped parsley'],
-] as const;
+const main = ['crostini', 'coastal-fire', 'lemon-chicken', 'wedges', 'salad', 'brownies'];
+const sides = ['tenderloin', 'chimichurri', 'green-goddess', 'aioli', 'pickled-onions'];
+const whole = [...main, 'green-goddess'];
+const planKey = 'wwp.cabana.menu.1';
+const bookmarksKey = 'wwp.cabana.recipes.1';
+const dish = (id: string) => recipes.find(r => r.id === id)!;
+const known = (v: unknown): string[] => Array.isArray(v) ? [...new Set(v.filter(id => recipes.some(r => r.id === id)))] : [];
+const toggle = (a: string[], x: string) => a.includes(x) ? a.filter(i => i !== x) : [...a, x];
+const number = (n: number) => String(n).padStart(2, '0');
+const guide = 'https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures';
 
-const herbs = [
-  ['2 packed cups', 'finely chopped Italian parsley'],
-  ['1 packed cup', 'finely chopped cilantro'],
-  ['5 cloves', 'garlic, finely minced'],
-  ['½ large', 'shallot, very finely minced'],
-  ['1 tsp', 'red pepper flakes'],
-  ['1½ tsp', 'kosher salt'],
-  ['½ tsp', 'freshly ground black pepper'],
-  ['½ cup', 'red wine vinegar'],
-  ['¾ cup', 'extra-virgin olive oil'],
-] as const;
+function jump(id: string) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  window.location.hash = id;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: 'start', behavior: 'instant' });
+}
 
-const menu = [
-  ['Beef crostini', 'Tenderloin, arugula, roasted garlic aioli, pickled onion and chimichurri. Let everyone build their own.'],
-  ['Coastal Fire chicken', 'Chipotle, guajillo and ancho chiles with lime, serrano, cilantro and honey.'],
-  ['Lemon-garlic herb chicken', 'Oregano, thyme, parsley and fresh lemon. Try a spoonful of green goddess alongside.'],
-  ['Crispy herb potato wedges', 'Smoked paprika, garlic, oregano and a shower of lemon zest.'],
-  ['Summer romaine salad', 'Cucumber, tomatoes, herbs, pickled onion and a lemon-Dijon vinaigrette.'],
-  ['Dark chocolate brownies', '63% dark chocolate, Dutch cocoa, espresso and vanilla.'],
-] as const;
+function Print({ sheet, children }: { sheet?: string; children: string }) {
+  function print() {
+    const root = document.getElementById('cabana');
+    if (!root) return;
+    if (sheet) root.dataset.sheet = sheet;
+    else delete root.dataset.sheet;
+    const one = sheet ? document.getElementById(sheet) : null;
+    if (one) one.dataset.print = 'yes';
+    window.addEventListener('afterprint', () => {
+      delete root.dataset.sheet;
+      if (one) delete one.dataset.print;
+    }, { once: true });
+    window.print();
+  }
+  return <button type="button" className={s.print} onClick={print}><Printer size={16} aria-hidden />{children}</button>;
+}
 
-function Ingredients({ items }: { items: readonly (readonly [string, string])[] }) {
+type MenuProps = {
+  half: boolean;
+  onHalf: (half: boolean) => void;
+  selected: string[];
+  included: string[];
+  onPick: (id: string) => void;
+};
+
+function Batch({ half, onHalf, id }: Pick<MenuProps, 'half' | 'onHalf'> & { id: string }) {
   return (
-    <div>
-      <h3>Ingredients</h3>
-      <ul className={styles.list}>
-        {items.map(([amount, label]) => (
-          <li key={label}>
-            <label><input type="checkbox" /><span><b>{amount}</b> {label}</span></label>
-          </li>
-        ))}
-      </ul>
+    <div className={s.batch}>
+      <div className={s.pans} role="group" aria-label={id === 'wedges' ? 'Choose the potato batch' : 'Potatoes for the shopping list'} aria-describedby={id+'-note'}>
+        <button type="button" aria-pressed={!half} onClick={() => onHalf(false)}>Two pans · Original</button>
+        <button type="button" aria-pressed={half} onClick={() => onHalf(true)}>One pan · Half</button>
+      </div>
+      <p className={s.reset} id={id+'-note'}>Switching batches clears the potato checks. The sauce stays the same.</p>
     </div>
   );
 }
 
-function PrintButton({ children, section }: { children: string; section?: 'wedges' | 'chimichurri' }) {
-  function print() {
-    const root = document.getElementById('cabana');
-    if (!root) return;
-    if (section) root.dataset.sheet = section;
-    else delete root.dataset.sheet;
-    window.addEventListener('afterprint', () => { delete root.dataset.sheet; }, { once: true });
-    window.print();
-  }
-  return <button type="button" className={styles.print} onClick={print}><Printer size={16} aria-hidden />{children}</button>;
+function reason(id: string, picks: string[]) {
+  const parents = [];
+  if (picks.includes('crostini') && ['tenderloin', 'chimichurri', 'aioli', 'pickled-onions'].includes(id)) parents.push('crostini');
+  if (picks.includes('salad') && id === 'pickled-onions') parents.push('salad');
+  return parents.join(' and ');
 }
 
-function RecipeFoot({ id }: { id: 'wedges' | 'chimichurri' }) {
+function Choose({ id, menu }: { id: string; menu: MenuProps }) {
+  const fixed = reason(id, menu.selected);
+  const picked = menu.selected.includes(id);
+  if (fixed && !picked) return <span className={s.with}><Check size={15} aria-hidden />With {fixed}</span>;
+  return <button type="button" className={s.pick} aria-label={(picked ? 'Remove ' : 'Add ') + dish(id).title + (picked ? ' from menu' : ' to menu')} onClick={() => menu.onPick(id)}>
+    {picked ? <><Check aria-hidden size={15} />{fixed ? 'Keep with ' + fixed : 'In menu'}</> : '+ Add'}
+  </button>;
+}
+
+function Card({ entry, n, menu, saved, onSave, warning }: {
+  entry: Dish; n: number; menu: MenuProps; saved: boolean; onSave: () => void; warning: string;
+}) {
+  const { id, title, intro, tip, steps, related } = entry;
+  const isPotato = id === 'wedges';
+  const half = isPotato && menu.half;
+  const isSauce = id === 'chimichurri';
+  const heading = isSauce ? 'sauce-heading' : id + '-heading';
+  const ingredients = half ? halfWedges : entry.ingredients;
+  const facts = isPotato ? [half ? '1 sheet pan' : '2 sheet pans', '450°F', '7–10 min parboil', '35–45 min roast'] : entry.facts;
+  const portion = half ? '3–4 side portions (estimate)' : entry.yieldText;
+  const isMeat = ['crostini', 'tenderloin', 'coastal-fire', 'lemon-chicken'].includes(id);
   return (
-    <div className={styles.bottom}>
-      <a href="#menu"><ArrowUp size={16} aria-hidden /> Back to the menu</a>
-      <PrintButton section={id}>{id === 'wedges' ? 'Print the wedges' : 'Print the sauce'}</PrintButton>
-    </div>
+    <section id={id} tabIndex={-1} className={s.recipe} aria-labelledby={heading} data-on={menu.included.includes(id)}>
+      <p className={s.eyebrow}>The Cabana Supper &nbsp; / &nbsp; {number(n)} &nbsp; · &nbsp; {entry.category}</p>
+      <h2 id={heading}>{title}</h2>
+      <p className={s.sub}>{intro}</p>
+      <div className={s.tools}>
+        <Choose id={id} menu={menu} />
+        <button type="button" className={s.save} onClick={onSave} aria-pressed={saved}><Bookmark fill={saved ? 'currentColor' : 'none'} size={16} aria-hidden />{saved ? 'Saved here' : 'Save recipe'}</button>
+        <Print sheet={id}>{isPotato ? 'Print the wedges' : isSauce ? 'Print the sauce' : 'Print recipe'}</Print>
+      </div>
+      {warning && <p role="status" className={s.error}>{warning}</p>}
+      {isPotato && <><p className={s.pair}>Making both? <a href="#chimichurri">Start with the chimichurri</a>.</p>
+        <Batch id="wedges" half={half} onHalf={menu.onHalf} /></>}
+      {isSauce && <p className={s.pair}>Once the sauce is ready, <a href="#wedges">go to the wedges</a>.</p>}
+      <div aria-live={isPotato ? 'polite' : undefined}>
+        <div className={s.facts}><span>{portion}</span>{facts.map(f => <span key={f}>{f}</span>)}</div>
+        {half && <p className={s.flag}>Untested half batch. Use one roomy pan and start checking at 35 minutes. For ⅜ tsp of pepper, use ¼ tsp plus ⅛ tsp.</p>}
+      </div>
+      <div className={s.columns}>
+        <div>
+          <h3>Ingredients</h3>
+          <ul key={half ? 'half' : 'whole'} className={s.list}>
+            {ingredients.map(([amount, label], i) => (
+              <li key={i}><label><input type="checkbox" /><span><b>{amount}</b> {label}</span></label></li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h3>Method</h3>
+          <ol className={s.method}>
+            {steps.map((step, i) => <li key={i}>{step}</li>)}
+          </ol>
+        </div>
+      </div>
+      <aside className={s.note}><h3>{isPotato ? 'Two bites' : isSauce ? 'From the supper' : id === 'tenderloin' ? 'Pete’s sous-vide notes' : 'At the table'}</h3><p>{tip}</p></aside>
+      {isMeat && <p className={s.source}>Home cooking guidance from <a href={guide}>FoodSafety.gov</a>. Use a food thermometer.</p>}
+      {related.length > 0 && <div className={s.relations}>
+        <span>Goes with</span>
+        {related.map(r => <a key={r} href={'#'+r} data-on={menu.included.includes(r)}>{dish(r).title}</a>)}
+      </div>}
+      <div className={s.bottom}>
+        <a href="#menu"><ArrowUp size={16} aria-hidden /> Back to the menu</a>
+        <a href="#shopping">Shopping list <ArrowUpRight size={15} aria-hidden /></a>
+      </div>
+    </section>
   );
 }
 
 export default function Cabana() {
   const [half, setHalf] = useState(false);
+  const [selected, setSelected] = useState(whole);
+  const [saved, setSaved] = useState<string[]>([]);
+  const [status, setStatus] = useState('');
+  const [warning, setWarning] = useState('');
+  const [stored, setStored] = useState(false);
+  const [restored, setRestored] = useState(false);
+  const { items, phases, included } = makePlan(selected, half);
+  const groups = [...new Set(items.map(item => item.group))];
+  const meal = included.length > 0;
+
   useEffect(() => {
-    // If layout or hydration lost the original fragment, recover its position once.
-    // Leave Back/Forward restoration and subsequent reader scrolling alone.
+    try {
+      const bookmarks = localStorage.getItem(bookmarksKey);
+      if (bookmarks) setSaved(known(JSON.parse(bookmarks)));
+      const value = localStorage.getItem(planKey);
+      if (value) {
+        const plan = JSON.parse(value);
+        const ids = known(plan?.selected);
+        if (ids.length) {
+          setSelected(ids);
+          setHalf(plan.half === true);
+          setStored(true);
+          setStatus('Your saved menu is open on this device.');
+        }
+      }
+    } catch { /* The full guide also works when storage is unavailable. */ }
+    setRestored(true);
+  }, []);
+
+  useEffect(() => {
+    if (!restored) return;
     const fragment = window.location.hash;
-    if (!['#menu', '#wedges', '#chimichurri'].includes(fragment)) return;
+    if (!['menu', 'shopping', 'timing', ...main, ...sides].includes(fragment.slice(1))) return;
     const [entry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
     if (entry?.type === 'back_forward') return;
     const frame = window.requestAnimationFrame(() => {
       if (window.location.hash !== fragment) return;
-      const section = document.getElementById(fragment.slice(1));
-      const heading = section?.querySelector('h2')?.getBoundingClientRect();
-      if (section && heading && (heading.top < 55 || heading.bottom > window.innerHeight)) {
-        section.scrollIntoView({ block: 'start', behavior: 'instant' });
-        section.focus({ preventScroll: true });
+      const target = document.getElementById(fragment.slice(1));
+      const heading = target?.querySelector('h2')?.getBoundingClientRect();
+      if (target && heading && (heading.top < 55 || heading.bottom > window.innerHeight)) {
+        target.scrollIntoView({ block: 'start', behavior: 'instant' });
+        target.focus({ preventScroll: true });
       }
     });
     return () => window.cancelAnimationFrame(frame);
-  }, []);
+  }, [restored]);
+
+  function change(ids: string[], small = half) {
+    setSelected(ids);
+    setHalf(small);
+    setStatus(stored ? 'Your previous menu is saved. Save again to update it.' : '');
+  }
+  function saveMenu() {
+    try {
+      localStorage.setItem(planKey, JSON.stringify({ selected, half }));
+      setStored(true);
+      setStatus('Menu saved in this browser. Reopen this guide here to use it.');
+    } catch { setStatus('This browser cannot save the menu. Use Print my menu to keep a PDF.'); }
+  }
+  function forgetMenu() {
+    try {
+      localStorage.removeItem(planKey);
+      setStored(false);
+      setStatus('Saved menu removed. This page still has your selections.');
+    } catch { setStatus('Could not remove the saved menu in this browser.'); }
+  }
+  function bookmark(id: string) {
+    const next = toggle(saved, id);
+    try {
+      localStorage.setItem(bookmarksKey, JSON.stringify(next));
+      setSaved(next);
+      setWarning('');
+    } catch { setWarning(id); }
+  }
+
+  const menu = { half, onHalf: (v: boolean) => change(selected, v), selected, included,
+    onPick: (id: string) => change(toggle(selected, id)) };
+  const list = (ids: string[], title: string) => (
+    <div className={s.courseGroup} data-on={ids.some(id => included.includes(id))}>
+      <h3 className={s.groupName}>{title}</h3>
+      <ol className={s.courses}>
+        {ids.map(id => (
+          <li key={id} data-on={included.includes(id)}>
+            <span aria-hidden="true">{number(recipes.indexOf(dish(id)) + 1)}</span>
+            <a href={'#'+id}>{dish(id).title}</a>
+            <Choose id={id} menu={menu} />
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+
   return (
-    <div className={styles.guide} id="cabana">
-      <div className={styles.trail}>
+    <div className={s.guide} id="cabana" data-empty={!meal} data-custom={meal && included.length < recipes.length}>
+      <div className={s.trail}>
         <Link href="/explore#explore-collection"><ArrowLeft size={16} aria-hidden /> Explore</Link>
         <span>Kitchen preview</span>
-        <PrintButton>Print all</PrintButton>
+        {meal ? <Print>Print my menu</Print> : <a href="#menu">Choose dishes</a>}
       </div>
-      <div className={styles.cover}>
-        <div className={styles.inside}>
-          <div className={styles.sun} aria-hidden="true" />
-          <p className={styles.eyebrow}>From the table &nbsp; / &nbsp; August 13, 2026</p>
+      <div className={s.cover}>
+        <div className={s.inside}>
+          <div className={s.sun} aria-hidden="true" />
+          <p className={s.eyebrow}>From the table &nbsp; / &nbsp; August 13, 2026</p>
           <h1>The Cabana <i>Supper</i></h1>
-          <p className={styles.deck}>Charcoal, fresh herbs and three bowls of sauce. You could borrow the whole menu or just make the potatoes.</p>
+          <p className={s.deck}>Two kinds of chicken over charcoal, three sauces to pass around and a pan of dark chocolate brownies. Make the whole supper or borrow a dish.</p>
         </div>
       </div>
-      <nav aria-label="Cabana supper" className={styles.nav}>
-        <a href="#menu">Menu</a><a href="#wedges">Wedges</a><a href="#chimichurri">Chimichurri</a>
+      <nav aria-label="Cabana supper" className={s.nav}>
+        <a href="#menu">Menu</a>
+        <select aria-label="Jump to a recipe" value="" onChange={e => { if (e.target.value) jump(e.target.value); }}>
+          <option value="" disabled>Recipes</option>
+          {saved.length > 0 && <optgroup label="Saved here">{saved.map(id => <option value={id} key={id}>{dish(id).title}</option>)}</optgroup>}
+          <optgroup label="All recipes">{recipes.map(r => <option key={r.id} value={r.id}>{r.title}</option>)}</optgroup>
+        </select>
+        <a href="#shopping">Shop</a><a href="#timing">Timing</a>
       </nav>
-      <div className={styles.paper}>
-        <section id="menu" tabIndex={-1} className={styles.menu} aria-labelledby="menu-heading">
-          <div className={styles.menuIntro}>
-            <p className={styles.eyebrow}>The menu &nbsp; / &nbsp; 01</p>
+      <div className={s.paper}>
+        <section id="menu" tabIndex={-1} className={s.menu} aria-labelledby="menu-heading">
+          <div className={s.menuIntro}>
+            <p className={s.eyebrow}>Six dishes &nbsp; / &nbsp; Five preparations</p>
             <h2 id="menu-heading">An evening to borrow from</h2>
             <p>“Nothing here needs to be precious. Build a crostini, skip the bread, drag a potato through a sauce, take both kinds of chicken, and pass everything around.” <i>— Pete</i></p>
-            <div className={styles.invite}>
-              <a href="#wedges">Make the wedges <ArrowDown size={16} aria-hidden /></a>
-              <a href="#chimichurri">Make the chimichurri <ArrowDown size={16} aria-hidden /></a>
+            <div className={s.picker}>
+              <h3>Make it yours</h3>
+              <p>Tap a title to cook. Use the buttons to change your list. Shared sauces and pickles are counted once.</p>
+              <div className={s.presets}>
+                <button type="button" onClick={() => change(whole, false)}>Whole supper</button>
+                <button type="button" onClick={() => change(['wedges', 'chimichurri'], false)}>Wedges &amp; sauce</button>
+                <button type="button" onClick={() => change([], false)}>Start empty</button>
+              </div>
+              {included.includes('wedges') && <Batch id="menu-pan" half={half} onHalf={menu.onHalf} />}
+              <div className={s.actions}>
+                <button type="button" onClick={saveMenu} disabled={!meal}>{stored ? 'Update saved menu' : 'Save menu'}</button>
+                {stored && <button type="button" onClick={forgetMenu}>Forget saved menu</button>}
+              </div>
+              <p className={s.small} role="status">{status || 'Saved menus and recipes stay in this browser. Checks clear on reload.'}</p>
+              {saved.length > 0 && <div className={s.relations}><span>Saved here</span>{saved.map(id => <a key={id} href={'#'+id}>{dish(id).title}</a>)}</div>}
             </div>
-            <p className={styles.small}>This preview includes recipes for the wedges and chimichurri. The other dishes are here for inspiration.</p>
           </div>
-          <ol className={styles.courses}>
-            {menu.map(([dish, description], i) => (
-              <li key={dish}>
-                <span aria-hidden="true">0{i + 1}</span>
-                <div><h3>{i === 3 ? <a href="#wedges">{dish}</a> : dish}</h3><p>{description}</p></div>
-              </li>
-            ))}
-          </ol>
-          <aside className={styles.note}>
+          <div>
+            {list(main, 'On the table')}
+            {list(sides, 'Sauces, sides & technique')}
+            <div className={s.menuResult}>
+              <p aria-live="polite">{meal ? included.length + ' of 11 included · ' + items.length + ' shopping and kitchen checks' : 'Add a dish to start your plan.'}</p>
+              {meal && <div className={s.actions}><a href="#shopping">Shopping list</a><a href="#timing">Prep timeline</a><Print>Print my menu</Print></div>}
+            </div>
+          </div>
+          <aside className={s.note}>
             <h3>Give the cook a chair.</h3>
             <p>At the Cabana Supper, tending each piece of chicken over charcoal took a lot of attention. Let the oven handle the potatoes. Make the sauce first, put the lemon and grater by the oven, then pull up a chair while the wedges roast.</p>
           </aside>
         </section>
-
-        <section id="wedges" tabIndex={-1} className={styles.recipe} aria-labelledby="wedges-heading">
-          <p className={styles.eyebrow}>The Cabana Supper &nbsp; / &nbsp; 02 &nbsp; · &nbsp; Kitchen preview</p>
-          <h2 id="wedges-heading">Crispy herb potato wedges</h2>
-          <p className={styles.sub}>Leave space between the wedges. Those rough, floury edges need room to crisp up.</p>
-          <p className={styles.pair}>Making both? <a href="#chimichurri">Start with the chimichurri</a>.</p>
-          <div className={styles.pans} role="group" aria-label="Choose the potato batch" aria-describedby="batch-note">
-            <button type="button" aria-pressed={!half} onClick={() => setHalf(false)}>Two pans · Original</button>
-            <button type="button" aria-pressed={half} onClick={() => setHalf(true)}>One pan · Half</button>
-          </div>
-          <p className={styles.reset} id="batch-note">Switching batches clears the potato checks. The sauce stays the same.</p>
-          <div aria-live="polite">
-            <div className={styles.facts}>
-              <span>{half ? '3–4 side portions (estimate)' : '6–8 side portions'}</span>
-              <span>{half ? '1 sheet pan' : '2 sheet pans'}</span>
-              <span>450°F</span><span>7–10 min parboil</span><span>35–45 min roast</span>
+        <section className={s.section} id="shopping" aria-labelledby="shopping-heading" tabIndex={-1}>
+          <p className={s.eyebrow}>The Cabana Supper &nbsp; / &nbsp; Before you cook</p>
+          <h2 id="shopping-heading">Shopping list</h2>
+          {!meal ? <a href="#menu">Choose a dish to see what you need.</a> : <>
+            <p className={s.small}>One batch of each selection. Shared preparations appear once.{included.includes('wedges') && (half ? ' Includes the untested one-pan half batch.' : ' Includes two pans of wedges.')}</p>
+            <div className={s.actions}><Print sheet="shopping">Print shopping list</Print><a href="#menu">Edit menu</a></div>
+            <div className={s.shopping}>
+              {groups.map(group => <div key={group} className={s.aisle}>
+                <h3>{group}</h3>
+                <ul className={s.list}>{items.filter(item => item.group === group).map(item => (
+                  <li key={item.name + item.detail}><label><input type="checkbox" /><span><b>{item.name}</b><small>{item.detail}</small></span></label></li>
+                ))}</ul>
+              </div>)}
             </div>
-            {half && <p className={styles.flag}>Untested half batch. Start checking for color and tenderness at 35 minutes. For ⅜ tsp of pepper, use ¼ tsp plus ⅛ tsp.</p>}
-          </div>
-          <div className={styles.columns}>
-            <Ingredients key={half ? 'half' : 'whole'} items={potatoes.map(([full, smaller, label]) => [half ? smaller : full, label] as const)} />
-            <div>
-              <h3>Method</h3>
-              <ol className={styles.method}>
-                <li>Heat the oven to <b>450°F</b>. Cut the potatoes into sturdy, even wedges.</li>
-                <li>Parboil in well-salted water for <b>7–10 minutes</b>, depending on size. Look for a soft exterior and a wedge that holds its shape.</li>
-                <li>Drain the wedges, return them to the pot and let the steam escape. Gently shake the pot to rough up the edges.</li>
-                <li>Toss with the oil, measured salt, paprika, garlic powder, pepper and oregano. {half ? 'Spread on one roomy sheet pan.' : 'Divide between two roomy sheet pans.'} Leave space between the wedges.</li>
-                <li>Roast for <b>35–45 minutes</b>, turning if needed. Look for deep browning, crisp edges and a tender center.</li>
-                <li>Finish with lemon zest. Add chopped parsley if you like, then taste for salt.</li>
-              </ol>
-            </div>
-          </div>
-          <aside className={styles.note}>
-            <h3>Two bites</h3>
-            <p>Try one with just the lemon and seasoning. Drag the next through <a href="#chimichurri">the chimichurri</a>. If someone’s standing in the kitchen with you, hand them one.</p>
-          </aside>
-          <RecipeFoot id="wedges" />
+          </>}
         </section>
-
-        <section id="chimichurri" tabIndex={-1} className={styles.recipe} aria-labelledby="sauce-heading">
-          <p className={styles.eyebrow}>The Cabana Supper &nbsp; / &nbsp; 03 &nbsp; · &nbsp; Kitchen preview</p>
-          <h2 id="sauce-heading">Cabana chimichurri</h2>
-          <p className={styles.sub}>Chop the herbs by hand. You should still see the little pieces of parsley and cilantro when you lift the spoon.</p>
-          <p className={styles.pair}>Once the sauce is ready, <a href="#wedges">go to the wedges</a>.</p>
-          <div className={styles.facts}><span>About 2 cups</span><span>Original batch</span><span>Knife, board and bowl</span></div>
-          <div className={styles.columns}>
-            <Ingredients items={herbs} />
-            <div>
-              <h3>Method</h3>
-              <ol className={styles.method}>
-                <li>Finely chop the parsley and cilantro. Mince the garlic and shallot.</li>
-                <li>Stir in the pepper flakes, salt, black pepper and vinegar. Add the olive oil and mix well.</li>
-                <li>Taste on a bite of food. Adjust the vinegar, salt or oil a little at a time.</li>
-                <li>Refrigerate overnight if you can. Take the chill off just before serving and stir again as you pass the bowl.</li>
-              </ol>
-            </div>
-          </div>
-          <aside className={styles.note}>
-            <h3>From the supper</h3>
-            <p>“The chimichurri should taste almost too bright on its own. Put it on rich beef and that acidity suddenly makes perfect sense.” <i>— Pete</i></p>
-          </aside>
-          <p className={styles.small}>Approximate yield from the original guide. The sauce stays the same for either potato batch.</p>
-          <RecipeFoot id="chimichurri" />
+        <section className={s.section} id="timing" aria-labelledby="timing-heading" tabIndex={-1}>
+          <p className={s.eyebrow}>The Cabana Supper &nbsp; / &nbsp; A host’s plan</p>
+          <h2 id="timing-heading">Prep timeline</h2>
+          {!meal ? <a href="#menu">Choose a dish to see your timeline.</a> : <>
+            <p className={s.sub}>A suggested order for one kitchen. Adjust it to your oven, your guests and the size of the meal.</p>
+            <div className={s.actions}><Print sheet="timing">Print timeline</Print><a href="#menu">Edit menu</a></div>
+            {phases.map((phase, i) => <div key={phase.title} className={s.phase}>
+              <h3><i>{number(i+1)}</i> {phase.title}</h3>
+              <ul>{phase.steps.map(step => <li key={step}>{step}</li>)}</ul>
+            </div>)}
+            <p className={s.source}>Keep chilled foods at 40°F or below. Refrigerate perishables within two hours, or one hour above 90°F. See <a href="https://www.foodsafety.gov/keep-food-safe/4-steps-to-food-safety">FoodSafety.gov</a>.</p>
+          </>}
         </section>
-        <p className={styles.end}>Adapted from The Cabana Supper, August 2026. The kitchen retest is still ahead. Ingredient checks stay on this page and clear on reload.</p>
+        {recipes.map((r, i) => <Card key={r.id} entry={r} n={i + 1} menu={menu}
+          saved={saved.includes(r.id)} onSave={() => bookmark(r.id)}
+          warning={warning === r.id ? 'This browser cannot save the recipe. Choose Print to keep a PDF.' : ''} />)}
+        <p className={s.end}>Adapted from The Cabana Supper, August 2026. Kitchen preview. The one-pan adaptation awaits a repeat cook. Changes to a shopping quantity clear that item’s check.</p>
       </div>
     </div>
   );

@@ -5,9 +5,9 @@ import Image from 'next/image';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, ArrowUpRight, BookOpen, Check, ChefHat, Compass, FileText, Search, SlidersHorizontal, Sparkles, Users, Wine, X } from 'lucide-react';
 
-import { experiences, type Experience } from '@/data/explore/experiences';
+import { experiences, type Experience, type ExperienceLink } from '@/data/explore/experiences';
 import { EditorialPhoto, ExploreEditorial, ExploreEditorialAfterCollection, EXPLORE_PHOTOS_ENABLED } from '@/components/explore/explore-editorial';
-import { PAGE_SIZE, selectDestination, queryExperiences, visiblePage, type CatalogIntent, type CatalogFormat, type CatalogOrder } from '@/lib/explore/catalog';
+import { PAGE_SIZE, matchingRecipes, selectDestination, queryExperiences, visiblePage, type CatalogIntent, type CatalogFormat, type CatalogOrder } from '@/lib/explore/catalog';
 
 const intentions: { value: CatalogIntent; label: string; description: string; icon: typeof Compass }[] = [
   { value: 'all', label: 'Everything', description: 'Browse the collection', icon: Compass },
@@ -33,22 +33,49 @@ function destinationFor(href: string) {
   return href === '/guides/set-a-table' || href.includes('#') ? 'a' : Link;
 }
 
+function RecipeIndex({ recipes, total }: { recipes: ExperienceLink[]; total: number }) {
+  return (
+    <details className="w-full">
+      <summary className="cursor-pointer py-3 text-sm font-semibold text-[#783520] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9c3d24]">
+        {recipes.length === total ? `Browse all ${total} recipes` : `Browse ${recipes.length} more ${recipes.length === 1 ? 'recipe' : 'recipes'}`}
+      </summary>
+      <ul className="divide-y divide-black/10">
+        {recipes.map(link => (
+          <li key={link.href}>
+            <a href={link.href} className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm text-[#42362e] underline decoration-black/25 underline-offset-4 hover:text-[#9c3d24] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9c3d24]">
+              {link.label} <ArrowRight size={15} className="shrink-0" aria-hidden/>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 function ExperienceCard({ experience, format, term }: { experience: Experience; format: CatalogFormat; term: string }) {
   const cover = coverThemes[experience.id] ?? coverThemes['chipotle-lime-fire-wings'];
   // Archive photographs show the actual dinners. Recipe drafts retain designed
   // covers until photographs of those specific recipes have been verified.
   const hasVerifiedCover = EXPLORE_PHOTOS_ENABLED &&
     (experience.id === 'seoul-bowl-table' || experience.id === 'giscours-vertical' || experience.id === 'set-a-table');
-  const primary = selectDestination(experience, format, term);
+  const matches = matchingRecipes(experience, term);
+  const primary = selectDestination(experience, format, term, matches);
   const coverName = primary.href.includes('#')
     ? `Open ${experience.title} · ${primary.label}`
     : 'Open ' + experience.title + (primary.format === 'print' ? ' for printing' : '');
-  const others = experience.links.filter(link => link.href !== primary.href);
+  const recipes = experience.links.filter(link => link.format === 'recipe');
+  const showIndex = recipes.length > 3;
+  const others = experience.links.filter(link =>
+    link.href !== primary.href && (!showIndex || link.format !== 'recipe')
+  );
+  // Keep other matching dishes visible for broad searches such as "chicken".
+  if (showIndex) others.unshift(...matches.filter(link => link !== primary).slice(0, 2));
+  const remainingRecipes = recipes.filter(link => link !== primary && !others.includes(link));
   const Destination = destinationFor(primary.href);
 
   return (
     <article data-experience-id={experience.id} className="group flex h-full min-w-0 flex-col overflow-hidden border border-black/15 bg-[#faf7f1]">
-      <Destination href={primary.href} aria-label={coverName} className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9c3d24]">
+      <Destination href={primary.href} aria-label={coverName} className="relative block focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white">
         <div className="relative flex aspect-[16/9] min-h-[180px] flex-col justify-between overflow-hidden p-6 sm:p-7" style={{ backgroundColor: cover.background, color: cover.foreground }}>
           {hasVerifiedCover && (experience.id === 'giscours-vertical'
             ? <Image src="/images/tables/giscours-bottles-menu.webp" alt="Château Giscours bottles and the menu from the Wine With Pete vertical dinner" fill sizes="(max-width: 639px) 100vw, 50vw" className="object-cover object-[center_43%]" />
@@ -80,17 +107,18 @@ function ExperienceCard({ experience, format, term }: { experience: Experience; 
           <Destination href={primary.href} className="inline-flex min-h-11 items-center gap-2 border-b border-[#9c3d24] pb-1 text-xs font-semibold uppercase tracking-[.15em] text-[#9c3d24] hover:text-[#672718] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9c3d24]">
             {primary.label} <ArrowRight size={16} aria-hidden/>
           </Destination>
-          {others.length > 0 && (
+          {(others.length > 0 || showIndex) && (
             <div className="mt-5 flex flex-wrap gap-x-5 gap-y-3 border-t border-black/10 pt-4">
               {others.map(link => {
                 const Alternate = destinationFor(link.href);
                 return (
                   <Alternate key={link.href} href={link.href} className="inline-flex min-h-10 items-center gap-1 text-xs text-black/65 underline decoration-black/25 underline-offset-4 hover:text-[#9c3d24]">
                     {link.format === 'print' ? <FileText size={14} aria-hidden/> : <Sparkles size={14} aria-hidden/>}
-                    {link.label}{link.prototype ? ' · Preview' : ''}
+                    {link.label}{link.prototype && !showIndex ? ' · Preview' : ''}
                   </Alternate>
                 );
               })}
+              {showIndex && <RecipeIndex recipes={remainingRecipes} total={recipes.length} />}
             </div>
           )}
         </div>
@@ -169,7 +197,7 @@ export default function ExplorePage() {
               <div className="relative mt-3">
                 <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-black/50" size={20} aria-hidden/>
                 <input id="explore-search" type="search" value={term} onChange={event => { setTerm(event.target.value); setPages(1); }}
-                  placeholder="Try 'wings', 'wine', or 'taco night'"
+                  placeholder="Try 'brownies', 'wine', or 'wings'"
                   className="min-h-14 w-full border border-black/20 bg-[#fffdf8] py-3 pl-12 pr-11 text-base text-[#211d19] outline-none placeholder:text-black/40 focus:border-[#9c3d24] focus:ring-2 focus:ring-[#9c3d24]/15"/>
                 {term && <button type="button" aria-label="Clear search" onClick={() => {setTerm('');setPages(1);}} className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-black/60 focus-visible:outline-2 focus-visible:outline-[#9c3d24]"><X size={18}/></button>}
               </div>

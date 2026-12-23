@@ -13,9 +13,9 @@
 .guide a {text-underline-offset:4px}
 .guide :is(button,a):hover {text-decoration:underline}
 .trail,.paper {width:min(1080px,90%);margin:auto}
-.trail,.bottom,.nav,.invite,.facts,.pans {display:flex;align-items:center}
+.trail,.bottom,.nav,.facts,.pans {display:flex;align-items:center}
 .trail,.bottom {justify-content:space-between;flex-wrap:wrap;gap:4px 14px;padding:10px 0}
-.trail a,.bottom a,.print,.invite a {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-size:.875rem;font-weight:600;color:var(--red)}
+.trail a,.bottom a,.print {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-size:.875rem;font-weight:600;color:var(--red)}
 .trail span,.eyebrow {font:600 .68rem/1.65 var(--font-inter, Arial),sans-serif;text-transform:uppercase;letter-spacing:.17em;color:var(--red)}
 .cover {background:var(--forest);color:var(--paper);text-align:center;border-block:9px solid var(--forest)}
 .cover::before,.cover::after {content:"";display:block;height:14px;background:repeating-linear-gradient(90deg,#efc67a 0 2.3rem,transparent 2.3rem 4.6rem)}
@@ -34,15 +34,15 @@
 .paper h3 {font:400 1.7rem/1.18 var(--display);letter-spacing:-.02em;color:var(--forest)}
 .menu {display:grid;grid-template-columns:.92fr 1.25fr;gap:36px 9%}
 .menu .note {grid-column:1/-1;margin-top:0}
-.invite {flex-direction:column;align-items:flex-start;margin:24px 0 12px;gap:6px}
-.invite a {min-height:48px;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--red)}
-.invite a:first-child {background:var(--red);padding:11px 20px;color:white}
+
+
+
 .small,.end {font-size:.9rem;line-height:1.55;color:#645a4f}
-.courses li {display:flex;gap:20px;border-top:1px solid var(--rule);padding:16px 0}
-.courses li>span {color:var(--red);font:italic 1.4rem var(--body)}
-.courses h3 {font-size:1.45rem}
-.courses p {margin-top:5px;font-size:.95rem;color:#514c41}
-.courses a,.note a {color:var(--red);text-decoration:underline}
+
+
+
+
+
 .recipe {border-top:2px solid var(--forest)}
 .sub {max-width:56ch}
 .facts {gap:8px 24px;flex-wrap:wrap;padding:16px 0;margin:22px 0 26px;border-block:1px solid var(--rule);font-weight:600;color:var(--forest);font-size:.95rem}
@@ -67,7 +67,7 @@
 .end {border-top:1px solid var(--rule);padding:26px 0 44px}
 @media(max-width:760px) {
   .menu,.columns {display:block}
-  .courses,.menu .note,.columns>div+div {margin-top:28px}
+  .menu .note,.columns>div+div {margin-top:28px}
   .deck,.sub,.menuIntro>p:not(.eyebrow,.small) {font-size:1.18rem}
   .cover h1 {font-size:clamp(2.85rem,12vw,4.4rem);max-width:11ch}
   .trail span {font-size:.56rem;letter-spacing:.06em}
@@ -75,46 +75,124 @@
   .pans button {flex:1;padding:11px 5px;font-size:.84rem}
   .facts {gap:7px 15px;font-size:.86rem}
   .method li {padding-left:35px}
-  .courses li {gap:12px}
+
 }
 @media(max-width:359px) {
   .trail span {order:-1;width:100%;text-align:center}
   .nav a {font-size:.8rem}
 }
+
+.nav {gap:clamp(12px,4vw,52px)}
+.nav select {max-width:6.3rem;font-size:.9rem;font-weight:600;color:var(--forest);background:var(--paper);cursor:pointer;padding:11px 0}
+.nav select:focus-visible {outline:2px solid var(--red)}
+.nav a,.nav select {min-height:48px}
+.menu {grid-template-columns:minmax(0,.83fr) minmax(0,1.17fr);gap:36px 6%}
+.menuIntro>p:not(.small,.eyebrow) {text-wrap:pretty}
+.groupName {margin-bottom:18px}
+.courseGroup+.courseGroup {margin-top:32px}
+.courses li {display:grid;grid-template-columns:23px minmax(0,1fr) auto;gap:12px;align-items:center;border-top:1px solid var(--rule);padding:6px 0}
+.courses li>span:first-child {color:var(--red);font:italic 1.15rem var(--body)}
+.courses a {display:block;padding:10px 0;font:400 1.3rem/1.28 var(--display);letter-spacing:-.02em;color:var(--forest);text-decoration-line:underline;text-decoration-color:#baa988;text-underline-offset:5px;text-decoration-thickness:1px}
+.courses a:hover {text-decoration-color:var(--red)}
+.pick,.with,.save,.tools,.actions,.presets,.relations {display:flex;align-items:center;gap:6px}
+.pick,.with,.save {min-height:44px;font-size:.8rem;font-weight:600;color:var(--red)}
+.pick {background:transparent;border:1px solid #c6b99f;padding:5px 11px;justify-content:center;min-width:82px}
+.pick:has(svg) {background:#e2eadd;border-color:transparent;color:var(--forest)}
+.with {color:var(--forest);max-width:118px;line-height:1.3;font-size:.75rem}
+.with svg {flex-shrink:0}
+.tools,.actions,.presets,.relations {flex-wrap:wrap;gap:6px 20px}
+.tools {margin:18px 0;gap:4px 25px}
+.picker {margin-top:32px;border-top:2px solid var(--forest);padding-top:20px}
+.picker>p,.menuResult>p {font-size:.9rem;line-height:1.52;margin:12px 0}
+.picker .pans button {font-size:.82rem;padding:9px 11px}
+.presets {gap:3px 16px}
+.presets button,.actions button,.actions a,.section>a,.relations a {display:inline-flex;align-items:center;min-height:44px;font-size:.88rem;color:var(--red);font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.picker .actions,.menuResult,.section>.actions {margin-top:18px}
+.picker .actions button:first-child,.menuResult a:first-child {color:white;background:var(--forest);text-decoration:none;padding:9px 16px}
+.picker .actions button:disabled {opacity:.6;cursor:default}
+.menuResult {border-top:1px solid var(--rule);padding-top:6px}
+.error,.source a {color:var(--red);text-decoration:underline}
+.relations {margin:15px 0;gap:2px 18px}
+.relations>span {font-size:.77rem;text-transform:uppercase;letter-spacing:.1em;font-weight:600;color:var(--forest)}
+.bottom {border-top:1px solid var(--rule)}
+.section {border-top:2px solid var(--forest)}
+.shopping {column-count:2;column-gap:7%;margin-top:25px}
+.aisle {display:inline-block;width:100%;margin-bottom:28px}
+.aisle li {break-inside:avoid}
+.aisle .list small {display:block;font-size:.88em;margin:3px 0;line-height:1.5;color:#615748}
+.phase {margin:30px 0;display:grid;grid-template-columns:1fr 2fr;gap:8px 7%;border-top:1px solid var(--rule);padding-top:22px}
+.phase h3 i {color:var(--red);font:italic 1.3rem var(--body);margin-right:8px}
+.phase ul {padding-left:19px;list-style:disc}
+.phase li {margin-bottom:10px}
+.phase li::marker {color:var(--red)}
+.source {color:#645a4f;font-size:.92rem;line-height:1.5;margin:15px 0}
+@media(max-width:760px) {
+  .menu,.phase {display:block}
+  .phase h3,.menuIntro {margin-bottom:24px}
+  .shopping {column-count:1}
+  .with {max-width:83px;font-size:.72rem}
+  .courses a {font-size:1.16rem}
+  .courses li {gap:8px;grid-template-columns:21px minmax(0,1fr) auto}
+  .tools {gap:3px 17px}
+  .nav select {max-width:5.3rem}
+  .pick {min-width:72px;padding:7px}
+}
+@media(max-width:359px) {
+  .nav a,.nav select {font-size:.8rem}
+  .nav select {max-width:4.8rem}
+  .menuIntro .pans button {font-size:.76rem}
+}
 @media print {
-  @page {size:auto;margin:15mm}
-  :global(body):has(.guide) {background:white}
-  :global(body):has(.guide) > :is(header,footer),.nav,.trail,.bottom,.invite,.end,.pans,.sun,.reset,.pair {display:none!important}
-  .guide,.cover,.paper {background:white;color:#141c17;width:100%}
-  .guide {font-size:10.5pt;line-height:1.4}
+  @page {size:auto;margin:14mm 15mm}
+  :global(body):has(.guide) {background:white;display:block}
+  :global(body):has(.guide)>:is(header,footer),.nav,.trail,.bottom,.end,.pans,.sun,.reset,.pair,.picker,.tools,.pick,.with,.menuResult,.actions,.error {display:none!important}
+  .guide,.cover,.paper {background:white;color:#171c19;width:100%;print-color-adjust:exact}
+  .guide {font-size:10.5pt;line-height:1.35}
   .cover {border:0;text-align:left}
   .cover::before,.cover::after {display:none}
   .cover i,.cover .eyebrow {color:var(--forest)}
   .inside {padding:0}
   .cover h1 {font-size:31pt;margin:4pt 0 12pt;max-width:none}
-  .cover h1::before,.recipe::before {content:"Wine With Pete";display:block;letter-spacing:.5pt;font:italic 13pt var(--body);margin-bottom:12pt}
-  .recipe::before {margin-top:12pt}
+  .cover h1::before,.recipe::before,.section::before {content:"Wine With Pete";display:block;letter-spacing:.5pt;font:italic 13pt var(--body);margin-bottom:10pt}
+  .recipe::before,.section::before {margin-top:10pt}
   .menu {display:block}
   .menu .eyebrow,.menu .menuIntro h2,.deck {display:none}
   .paper section {padding:0;scroll-margin-top:0}
-  .menu .note,.note {margin:12pt 0 8pt;padding:10pt 14pt;border-block:1px solid var(--rule)}
-  .paper h2 {font-size:27pt;margin:6pt 0 12pt}
-  .paper h3,.courses h3 {font-size:15pt}
-  .sub,.menuIntro>p:not(.eyebrow,.small),.note p {font-size:13pt;line-height:1.32}
-  .small,.flag {font-size:10pt;margin:7pt 0}
-  .courses {margin-top:12pt}
-  .courses li {padding:7pt 0}
-  .courses p {font-size:10pt;margin-top:2pt}
-  .facts {font-size:10pt;margin:10pt 0;padding:7pt 0;gap:4pt 11pt}
-  .flag {font-size:10pt;margin:6pt 0 8pt}
-  .columns {display:grid;grid-template-columns:1fr 1.2fr;gap:20pt}
+  .paper h2 {font-size:25pt;margin:6pt 0 9pt;max-width:none}
+  .paper h3 {font-size:15pt}
+  .menu .note,.note {margin:12pt 0 7pt;padding:9pt 12pt;border-block:1px solid var(--rule);break-inside:avoid}
+  .sub,.menuIntro>p:not(.eyebrow,.small),.note p {font-size:12pt;line-height:1.34;max-width:none}
+  .small,.flag,.source {font-size:9.5pt;margin:6pt 0}
+  .menuIntro {margin-bottom:13pt}
+  .courseGroup+.courseGroup {margin-top:12pt}
+  .groupName {margin-bottom:6pt}
+  .courses li {grid-template-columns:23pt 1fr;gap:6pt;padding:4.3pt 0}
+  .courses a,.courses li>span:first-child {font-size:12pt;padding:0;text-decoration:none}
+  .facts {font-size:9.2pt;margin:10pt 0;padding:7pt 0;gap:4pt 11pt}
+  .columns {display:grid;grid-template-columns:1fr 1.28fr;gap:18pt}
   .columns>div+div {margin-top:0}
-  .list label {min-height:0;gap:5pt;padding:6pt 0}
-  .list input {width:11pt;height:11pt}
+  .list,.method {margin-top:8pt}
+  .list label {min-height:0;gap:6pt;padding:4pt 0;font-size:10pt}
+  .list input {width:10pt;height:10pt}
   .list input:checked+span {color:inherit;text-decoration:none}
-  .method li {line-height:1.45;padding:1pt 0 8pt 22pt;break-inside:avoid}
-  .method li::before {width:16pt;line-height:16pt;border:1px solid}
-  .recipe {break-before:page}
-  .guide[data-sheet] :is(.cover,.menu),.guide[data-sheet=wedges] .recipe[id=chimichurri],.guide[data-sheet=chimichurri] .recipe[id=wedges] {display:none}
-  .guide[data-sheet] .recipe {break-before:auto}
+  .method li {line-height:1.36;padding:1pt 0 7pt 19pt;break-inside:avoid;font-size:10.3pt}
+  .method li::before {width:14pt;line-height:14pt;border:1px solid}
+  .relations {margin:6pt 0;gap:2pt 9pt}
+  .relations a,.relations>span {font-size:9pt;min-height:0;line-height:1.35}
+  .shopping {display:block;column-count:2;column-gap:22pt;margin-top:13pt}
+  .aisle {display:block;margin:0 0 12pt}
+  .aisle h3 {break-after:avoid}
+  .aisle .list {margin-top:4pt}
+  .aisle label {font-size:9.7pt;padding:4pt 0}
+  .aisle .list small {font-size:9.2pt;line-height:1.32;margin-top:2pt}
+  .phase {display:block;margin:12pt 0;padding-top:7pt}
+  .phase h3 {margin-bottom:6pt;break-after:avoid}
+  .phase li {font-size:10pt;margin-bottom:4pt;break-inside:avoid;line-height:1.36}
+  .section,.recipe {break-before:page}
+  .guide[data-custom=true] .menu .note,
+  .guide:not([data-sheet]):not([data-empty=true]) [data-on=false],
+  .guide[data-sheet] .cover,.guide[data-sheet] .paper section:not([data-print=yes]),
+  .guide[data-sheet] .relations {display:none}
+  .guide[data-sheet] .paper section {break-before:auto}
+  .guide[data-empty=true]:not([data-sheet]) .section {display:none}
 }

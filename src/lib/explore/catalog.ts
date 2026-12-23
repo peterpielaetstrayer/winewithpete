@@ -13,7 +13,8 @@ export type ExploreQuery = {
 export const PAGE_SIZE = 12;
 
 export function normalizeSearch(value: string): string {
-  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('en').trim().replace(/\s+/g, ' ');
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('en')
+    .replace(/[\s,–—‑+&-]+/g, ' ').trim();
 }
 
 export function queryExperiences(items: readonly Experience[], filters: ExploreQuery = {}): Experience[] {
@@ -43,16 +44,28 @@ export function queryExperiences(items: readonly Experience[], filters: ExploreQ
   });
 }
 
-export function selectDestination(experience: Experience, format: CatalogFormat, term: string) {
-  // A shared word (such as the supper name) shouldn't send a visitor to a specific dish.
-  const title = normalizeSearch(experience.title);
-  const words = normalizeSearch(term).split(' ').filter(word => word.length >= 3 && !title.includes(word));
-  const matched = experience.links.filter(link => {
-    if (link.format !== 'recipe') return false;
-    const text = normalizeSearch([link.label, ...(link.keywords ?? [])].join(' '));
-    return words.some(word => text.includes(word));
-  });
-  if ((format === 'all' || format === 'recipe') && matched.length === 1) return matched[0];
+export function matchingRecipes(experience: Experience, term: string) {
+  // Use the dish words, ignoring context like the name of the meal. Require
+  // them to resolve to one recipe so "potatoes sauce" still opens the menu.
+  const title = normalizeSearch(experience.title).split(' ');
+  const recipes = experience.links.filter(link => link.format === 'recipe').map(link => ({
+    link,
+    name: normalizeSearch(link.label),
+    text: normalizeSearch([link.label, ...(link.keywords ?? [])].join(' ')),
+  }));
+  const words = normalizeSearch(term).split(' ').filter(word =>
+    word.length >= 3 && !title.includes(word) && recipes.some(recipe => recipe.text.includes(word))
+  );
+  if (!words.length) return [];
+  // Prefer a named dish over an ingredient match. Ties stay in menu order.
+  return recipes.filter(recipe => words.every(word => recipe.text.includes(word)))
+    .map(recipe => ({ link: recipe.link, score: words.filter(word => recipe.name.includes(word)).length }))
+    .sort((a, b) => b.score - a.score)
+    .map(recipe => recipe.link);
+}
+
+export function selectDestination(experience: Experience, format: CatalogFormat, term: string, matches = matchingRecipes(experience, term)) {
+  if ((format === 'all' || format === 'recipe') && matches.length) return matches[0];
   return experience.links.find(link => link.format === format)
     ?? experience.links.find(link => link.href === experience.primaryHref)!;
 }

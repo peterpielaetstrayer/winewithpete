@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { experiences } from '../src/data/explore/experiences.ts';
-import { PAGE_SIZE, normalizeSearch, selectDestination, queryExperiences, validateCatalog, visiblePage } from '../src/lib/explore/catalog.ts';
+import { PAGE_SIZE, matchingRecipes, normalizeSearch, selectDestination, queryExperiences, validateCatalog, visiblePage } from '../src/lib/explore/catalog.ts';
 
 test('catalog has unique verified destinations and one entry per experience', () => {
   assert.deepEqual(validateCatalog(experiences), []);
@@ -88,15 +88,60 @@ test('integrity checks identify duplicate IDs, paths and unsupported sources', (
   assert.ok(issues.some(issue => issue.includes('Duplicate experience id')));
 });
 
-test('Cabana is one kitchen preview with direct links for both recipes', () => {
+test('Cabana is one kitchen preview with direct links for all eleven recipes', () => {
   for (const term of ['potato wedges', 'potatoes', 'chimichurri', 'cabana', 'sheet pan']) {
     const results = queryExperiences(experiences, { term, intent: 'cook', format: 'recipe' });
     assert.deepEqual(results.map(item => item.id), ['cabana-supper']);
     assert.equal(results[0].status, 'prototype');
     assert.deepEqual(results[0].links.map(link => link.href), [
-      '/guides/cabana-supper', '/guides/cabana-supper#wedges', '/guides/cabana-supper#chimichurri',
+      '/guides/cabana-supper', '/guides/cabana-supper#crostini', '/guides/cabana-supper#tenderloin',
+      '/guides/cabana-supper#chimichurri', '/guides/cabana-supper#green-goddess', '/guides/cabana-supper#aioli',
+      '/guides/cabana-supper#pickled-onions', '/guides/cabana-supper#coastal-fire', '/guides/cabana-supper#lemon-chicken',
+      '/guides/cabana-supper#wedges', '/guides/cabana-supper#salad', '/guides/cabana-supper#brownies',
     ]);
   }
+});
+
+test('recipe names, kitchen terms and spelling variants land on the right section', () => {
+  const supper = experiences.find(item => item.id === 'cabana-supper');
+  const recipes = supper.links.filter(link => link.format === 'recipe');
+  const cases = [
+    ...recipes.map(link => [link.label, link.href.split('#')[1]]),
+    ['beef tenderloin crostini', 'crostini'], ['toasted baguette', 'crostini'],
+    ['sous-vide + cast-iron method', 'tenderloin'], ['beef tenderloin', 'tenderloin'],
+    ['cilantro sauce', 'chimichurri'], ['Greek yogurt dressing', 'green-goddess'],
+    ['green goddess sauce', 'green-goddess'], ['roasted-garlic aïoli', 'aioli'],
+    ['garlic mayo', 'aioli'], ['pickled onion', 'pickled-onions'], ['red onions', 'pickled-onions'],
+    ['smoky chipotle chicken', 'coastal-fire'], ['honey-lime chicken', 'coastal-fire'],
+    ['lemon garlic chicken', 'lemon-chicken'], ['herb chicken', 'lemon-chicken'],
+    ['Cabana potatoes', 'wedges'], ['one-pan wedges', 'wedges'],
+    ['lemon-Dijon vinaigrette', 'salad'], ['romaine', 'salad'],
+    ['dark chocolate brownies', 'brownies'], ['fudgy brownie', 'brownies'], ['espresso', 'brownies'],
+  ];
+  for (const [term, fragment] of cases) {
+    const result = queryExperiences(experiences, { term, format: 'recipe', intent: 'cook' });
+    assert.deepEqual(result.map(item => item.id), ['cabana-supper'], term);
+    for (const format of ['recipe', 'all']) {
+      assert.equal(selectDestination(supper, format, term).href, supper.primaryHref + '#' + fragment, term);
+    }
+  }
+});
+
+test('shared ingredients show related dishes and preserve earlier search results', () => {
+  const supper = experiences.find(item => item.id === 'cabana-supper');
+  const fragments = term => matchingRecipes(supper, term).map(link => link.href.split('#')[1]);
+  assert.deepEqual(fragments('sauce'), ['chimichurri', 'green-goddess', 'aioli']);
+  assert.deepEqual(fragments('cilantro'), ['chimichurri', 'green-goddess', 'coastal-fire']);
+  assert.deepEqual(fragments('chicken'), ['coastal-fire', 'lemon-chicken']);
+  assert.deepEqual(fragments('Cabana supper'), []);
+  assert.deepEqual(fragments('potatoes sauce'), []);
+  assert.deepEqual(fragments('cilantro chicken'), ['coastal-fire']);
+  const ids = term => queryExperiences(experiences, { term }).map(item => item.id);
+  assert.deepEqual(ids('Korean BBQ'), ['seoul-bowl-table']);
+  assert.deepEqual(ids('chipotle-lime wings'), ['chipotle-lime-fire-wings']);
+  assert.deepEqual(ids('red wine tasting'), ['giscours-vertical']);
+  assert.deepEqual(ids('potatoes'), ['giscours-vertical', 'cabana-supper']);
+  assert.deepEqual(ids('cilantro'), ['chipotle-lime-fire-wings', 'cabana-supper']);
 });
 
 test('specific ingredients select the matching recipe, while the whole menu stays available', () => {

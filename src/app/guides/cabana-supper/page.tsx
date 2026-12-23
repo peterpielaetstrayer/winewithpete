@@ -3,7 +3,7 @@ import Cabana from './cabana';
 
 export const metadata: Metadata = {
   title: 'The Cabana Supper · Kitchen preview | Wine With Pete',
-  description: 'An August menu to borrow from, with crisp herb potatoes and a hand-chopped chimichurri.',
+  description: 'Build a menu from the August Cabana Supper. Browse all eleven recipes and techniques, make a shopping list and plan your cooking.',
   alternates: { canonical: '/guides/cabana-supper' },
   robots: { index: false, follow: false },
 };
