@@ -33,8 +33,8 @@ const herbs = [
 
 const menu = [
   ['Beef crostini', 'Tenderloin, arugula, roasted garlic aioli, pickled onion and chimichurri. Let everyone build their own.'],
-  ['Coastal Fire chicken', 'Chipotle, guajillo and ancho chiles, with lime, serrano, cilantro and honey.'],
-  ['Lemon-garlic herb chicken', 'Oregano, thyme, parsley and fresh lemon. Pick either chicken for a smaller spread.'],
+  ['Coastal Fire chicken', 'Chipotle, guajillo and ancho chiles with lime, serrano, cilantro and honey.'],
+  ['Lemon-garlic herb chicken', 'Oregano, thyme, parsley and fresh lemon. Try a spoonful of green goddess alongside.'],
   ['Crispy herb potato wedges', 'Smoked paprika, garlic, oregano and a shower of lemon zest.'],
   ['Summer romaine salad', 'Cucumber, tomatoes, herbs, pickled onion and a lemon-Dijon vinaigrette.'],
   ['Dark chocolate brownies', '63% dark chocolate, Dutch cocoa, espresso and vanilla.'],
@@ -108,7 +108,7 @@ export default function Cabana() {
           <div className={styles.sun} aria-hidden="true" />
           <p className={styles.eyebrow}>From the table &nbsp; / &nbsp; August 13, 2026</p>
           <h1>The Cabana <i>Supper</i></h1>
-          <p className={styles.deck}>Charcoal, fresh herbs and food to pass around. You could borrow the whole menu or just make the potatoes.</p>
+          <p className={styles.deck}>Charcoal, fresh herbs and three bowls of sauce. You could borrow the whole menu or just make the potatoes.</p>
         </div>
       </div>
       <nav aria-label="Cabana supper" className={styles.nav}>
@@ -119,12 +119,12 @@ export default function Cabana() {
           <div className={styles.menuIntro}>
             <p className={styles.eyebrow}>The menu &nbsp; / &nbsp; 01</p>
             <h2 id="menu-heading">An evening to borrow from</h2>
-            <p>There were two kinds of chicken and three sauces on the table. For a smaller evening, start with the wedges and one bowl of chimichurri.</p>
+            <p>“Nothing here needs to be precious. Build a crostini, skip the bread, drag a potato through a sauce, take both kinds of chicken, and pass everything around.” <i>— Pete</i></p>
             <div className={styles.invite}>
               <a href="#wedges">Make the wedges <ArrowDown size={16} aria-hidden /></a>
               <a href="#chimichurri">Make the chimichurri <ArrowDown size={16} aria-hidden /></a>
             </div>
-            <p className={styles.small}>Two recipes in this kitchen preview. The remaining dishes tell the story of the menu.</p>
+            <p className={styles.small}>This preview includes recipes for the wedges and chimichurri. The other dishes are here for inspiration.</p>
           </div>
           <ol className={styles.courses}>
             {menu.map(([dish, description], i) => (
@@ -136,25 +136,27 @@ export default function Cabana() {
           </ol>
           <aside className={styles.note}>
             <h3>Give the cook a chair.</h3>
-            <p>Chop the herbs and make the sauce first. While the wedges roast, clear the cutting board and put out the plates. Leave the lemon and a grater by the oven. When the potatoes are ready, zest, pass the bowl and sit down.</p>
+            <p>At the Cabana Supper, tending each piece of chicken over charcoal took a lot of attention. Let the oven handle the potatoes. Make the sauce first, put the lemon and grater by the oven, then pull up a chair while the wedges roast.</p>
           </aside>
         </section>
 
         <section id="wedges" tabIndex={-1} className={styles.recipe} aria-labelledby="wedges-heading">
           <p className={styles.eyebrow}>The Cabana Supper &nbsp; / &nbsp; 02 &nbsp; · &nbsp; Kitchen preview</p>
           <h2 id="wedges-heading">Crispy herb potato wedges</h2>
-          <p className={styles.sub}>Let the steam escape before you shake the pan. Those little rough patches become the crispest parts.</p>
-          <div className={styles.pans} role="group" aria-label="Choose the potato batch">
+          <p className={styles.sub}>Leave space between the wedges. Those rough, floury edges need room to crisp up.</p>
+          <p className={styles.pair}>Making both? <a href="#chimichurri">Start with the chimichurri</a>.</p>
+          <div className={styles.pans} role="group" aria-label="Choose the potato batch" aria-describedby="batch-note">
             <button type="button" aria-pressed={!half} onClick={() => setHalf(false)}>Two pans · Original</button>
             <button type="button" aria-pressed={half} onClick={() => setHalf(true)}>One pan · Half</button>
           </div>
+          <p className={styles.reset} id="batch-note">Switching batches clears the potato checks. The sauce stays the same.</p>
           <div aria-live="polite">
             <div className={styles.facts}>
-              <span>{half ? '3–4 sides (estimate)' : '6–8 side portions'}</span>
+              <span>{half ? '3–4 side portions (estimate)' : '6–8 side portions'}</span>
               <span>{half ? '1 sheet pan' : '2 sheet pans'}</span>
-              <span>450°F</span><span>35–45 min roast</span>
+              <span>450°F</span><span>7–10 min parboil</span><span>35–45 min roast</span>
             </div>
-            {half && <p className={styles.flag}>Untested half batch. Keep the same oven temperature. Give each wedge space and check for color and tenderness. The sauce stays at its original yield.</p>}
+            {half && <p className={styles.flag}>Untested half batch. Start checking for color and tenderness at 35 minutes. For ⅜ tsp of pepper, use ¼ tsp plus ⅛ tsp.</p>}
           </div>
           <div className={styles.columns}>
             <Ingredients key={half ? 'half' : 'whole'} items={potatoes.map(([full, smaller, label]) => [half ? smaller : full, label] as const)} />
@@ -163,10 +165,10 @@ export default function Cabana() {
               <ol className={styles.method}>
                 <li>Heat the oven to <b>450°F</b>. Cut the potatoes into sturdy, even wedges.</li>
                 <li>Parboil in well-salted water for <b>7–10 minutes</b>, depending on size. Look for a soft exterior and a wedge that holds its shape.</li>
-                <li>Drain well, let the steam escape and shake gently to rough up the edges.</li>
+                <li>Drain the wedges, return them to the pot and let the steam escape. Gently shake the pot to rough up the edges.</li>
                 <li>Toss with the oil, measured salt, paprika, garlic powder, pepper and oregano. {half ? 'Spread on one roomy sheet pan.' : 'Divide between two roomy sheet pans.'} Leave space between the wedges.</li>
                 <li>Roast for <b>35–45 minutes</b>, turning if needed. Look for deep browning, crisp edges and a tender center.</li>
-                <li>Finish with lemon zest and parsley if you like. Taste for salt.</li>
+                <li>Finish with lemon zest. Add chopped parsley if you like, then taste for salt.</li>
               </ol>
             </div>
           </div>
@@ -181,6 +183,7 @@ export default function Cabana() {
           <p className={styles.eyebrow}>The Cabana Supper &nbsp; / &nbsp; 03 &nbsp; · &nbsp; Kitchen preview</p>
           <h2 id="sauce-heading">Cabana chimichurri</h2>
           <p className={styles.sub}>Chop the herbs by hand. You should still see the little pieces of parsley and cilantro when you lift the spoon.</p>
+          <p className={styles.pair}>Once the sauce is ready, <a href="#wedges">go to the wedges</a>.</p>
           <div className={styles.facts}><span>About 2 cups</span><span>Original batch</span><span>Knife, board and bowl</span></div>
           <div className={styles.columns}>
             <Ingredients items={herbs} />
@@ -190,7 +193,7 @@ export default function Cabana() {
                 <li>Finely chop the parsley and cilantro. Mince the garlic and shallot.</li>
                 <li>Stir in the pepper flakes, salt, black pepper and vinegar. Add the olive oil and mix well.</li>
                 <li>Taste on a bite of food. Adjust the vinegar, salt or oil a little at a time.</li>
-                <li>Refrigerate until serving. You can make the sauce the night before. Stir it again before you pass the bowl.</li>
+                <li>Refrigerate overnight if you can. Take the chill off just before serving and stir again as you pass the bowl.</li>
               </ol>
             </div>
           </div>
@@ -201,7 +204,7 @@ export default function Cabana() {
           <p className={styles.small}>Approximate yield from the original guide. The sauce stays the same for either potato batch.</p>
           <RecipeFoot id="chimichurri" />
         </section>
-        <p className={styles.end}>Adapted from The Cabana Supper, August 2026. The kitchen retest is still ahead. Ingredient checks stay on this page and clear on reload. Changing the potato batch resets its checks.</p>
+        <p className={styles.end}>Adapted from The Cabana Supper, August 2026. The kitchen retest is still ahead. Ingredient checks stay on this page and clear on reload.</p>
       </div>
     </div>
   );

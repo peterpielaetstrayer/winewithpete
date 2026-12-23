@@ -177,7 +177,7 @@ test('one Cabana recipe leads back to the menu and its companion without losing 
   await page.goto('/explore');
   await page.getByRole('searchbox').fill('potatoes');
   const preview = page.locator('[data-experience-id="cabana-supper"]');
-  await preview.getByRole('link', { name: /Crispy herb potato wedges/ }).click();
+  await preview.getByRole('link', { name: /^Crispy herb potato wedges/ }).click();
   await expect(page).toHaveURL(/cabana-supper#wedges$/);
   const wedges = page.locator('#wedges');
   const sauce = page.locator('#chimichurri');
@@ -214,5 +214,31 @@ test('a named Cabana recipe opens directly from its search result', async ({ pag
   await search.fill('chimichurri');
   await expect(cover).toHaveAttribute('href', '/guides/cabana-supper#chimichurri');
   await cover.click();
+  await expect(page.locator('#sauce-heading')).toBeInViewport();
+});
+
+test('Cabana cooks can use the keyboard to find sauce and return to the wedges', async ({ page }) => {
+  await page.goto('/explore');
+  const tile = page.getByRole('button', { name: 'Explore Cook', exact: true });
+  await tile.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#explore-collection')).toBeFocused();
+  await page.keyboard.press('Tab');
+  const search = page.getByRole('searchbox');
+  await expect(search).toBeFocused();
+  await search.fill('sauce');
+  await page.getByText('Format & sort').click();
+  await page.getByRole('combobox', { name: 'Filter by format' }).selectOption('recipe');
+  const cover = page.getByRole('link', { name: 'Open The Cabana Supper · Cabana chimichurri' });
+  await expect(cover).toHaveAttribute('href', '/guides/cabana-supper#chimichurri');
+  await cover.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#sauce-heading')).toBeInViewport();
+  await page.getByRole('link', { name: 'go to the wedges' }).click();
+  await expect(page.locator('#wedges-heading')).toBeInViewport();
+  await expect(page.locator('#wedges')).toContainText('7–10 min parboil');
+  await expect(page.locator('#wedges')).toContainText('35–45 min roast');
+  await expect(page.getByRole('group', { name: 'Choose the potato batch' })).toHaveAccessibleDescription(/clears the potato checks/);
+  await page.getByRole('link', { name: 'Start with the chimichurri' }).click();
   await expect(page.locator('#sauce-heading')).toBeInViewport();
 });

@@ -24,7 +24,7 @@ export function queryExperiences(items: readonly Experience[], filters: ExploreQ
     if (!words.length) return true;
     const text = normalizeSearch([
       item.title, item.eyebrow, item.summary, ...item.tags,
-      ...item.links.map(link => link.label), item.minutes === undefined ? '' : String(item.minutes),
+      ...item.links.flatMap(link => [link.label, ...(link.keywords ?? [])]), item.minutes === undefined ? '' : String(item.minutes),
     ].join(' '));
     return words.every(word => text.includes(word));
   });
@@ -41,6 +41,20 @@ export function queryExperiences(items: readonly Experience[], filters: ExploreQ
     }
     return a.rank - b.rank || a.title.localeCompare(b.title);
   });
+}
+
+export function selectDestination(experience: Experience, format: CatalogFormat, term: string) {
+  // A shared word (such as the supper name) shouldn't send a visitor to a specific dish.
+  const title = normalizeSearch(experience.title);
+  const words = normalizeSearch(term).split(' ').filter(word => word.length >= 3 && !title.includes(word));
+  const matched = experience.links.filter(link => {
+    if (link.format !== 'recipe') return false;
+    const text = normalizeSearch([link.label, ...(link.keywords ?? [])].join(' '));
+    return words.some(word => text.includes(word));
+  });
+  if ((format === 'all' || format === 'recipe') && matched.length === 1) return matched[0];
+  return experience.links.find(link => link.format === format)
+    ?? experience.links.find(link => link.href === experience.primaryHref)!;
 }
 
 export function visiblePage(results: readonly Experience[], count: number): Experience[] {

@@ -7,7 +7,7 @@ import { ArrowRight, ArrowUpRight, BookOpen, Check, ChefHat, Compass, FileText, 
 
 import { experiences, type Experience } from '@/data/explore/experiences';
 import { EditorialPhoto, ExploreEditorial, ExploreEditorialAfterCollection, EXPLORE_PHOTOS_ENABLED } from '@/components/explore/explore-editorial';
-import { PAGE_SIZE, normalizeSearch, queryExperiences, visiblePage, type CatalogIntent, type CatalogFormat, type CatalogOrder } from '@/lib/explore/catalog';
+import { PAGE_SIZE, selectDestination, queryExperiences, visiblePage, type CatalogIntent, type CatalogFormat, type CatalogOrder } from '@/lib/explore/catalog';
 
 const intentions: { value: CatalogIntent; label: string; description: string; icon: typeof Compass }[] = [
   { value: 'all', label: 'Everything', description: 'Browse the collection', icon: Compass },
@@ -39,21 +39,16 @@ function ExperienceCard({ experience, format, term }: { experience: Experience; 
   // covers until photographs of those specific recipes have been verified.
   const hasVerifiedCover = EXPLORE_PHOTOS_ENABLED &&
     (experience.id === 'seoul-bowl-table' || experience.id === 'giscours-vertical' || experience.id === 'set-a-table');
-  const dishWords = normalizeSearch(term).replace(/\bpotatoes\b/g, 'potato').split(' ')
-    .filter(word => word.length >= 3 && !normalizeSearch(experience.title).includes(word));
-  const matchingRecipes = experience.links.filter(link =>
-    link.format === 'recipe' && dishWords.some(word => normalizeSearch(link.label).includes(word))
-  );
-  const directRecipe = (format === 'all' || format === 'recipe') && matchingRecipes.length === 1
-    ? matchingRecipes[0] : undefined;
-  const primary = directRecipe ?? experience.links.find(link => link.format === format)
-    ?? experience.links.find(link => link.href === experience.primaryHref)!;
+  const primary = selectDestination(experience, format, term);
+  const coverName = primary.href.includes('#')
+    ? `Open ${experience.title} · ${primary.label}`
+    : 'Open ' + experience.title + (primary.format === 'print' ? ' for printing' : '');
   const others = experience.links.filter(link => link.href !== primary.href);
   const Destination = destinationFor(primary.href);
 
   return (
     <article data-experience-id={experience.id} className="group flex h-full min-w-0 flex-col overflow-hidden border border-black/15 bg-[#faf7f1]">
-      <Destination href={primary.href} aria-label={'Open ' + experience.title + (primary.format === 'print' ? ' for printing' : '')} className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9c3d24]">
+      <Destination href={primary.href} aria-label={coverName} className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9c3d24]">
         <div className="relative flex aspect-[16/9] min-h-[180px] flex-col justify-between overflow-hidden p-6 sm:p-7" style={{ backgroundColor: cover.background, color: cover.foreground }}>
           {hasVerifiedCover && (experience.id === 'giscours-vertical'
             ? <Image src="/images/tables/giscours-bottles-menu.webp" alt="Château Giscours bottles and the menu from the Wine With Pete vertical dinner" fill sizes="(max-width: 639px) 100vw, 50vw" className="object-cover object-[center_43%]" />
@@ -62,7 +57,11 @@ function ExperienceCard({ experience, format, term }: { experience: Experience; 
               : <EditorialPhoto photo="hero-seoul-bowl" alt="Shared dishes laid out for the Seoul Bowl Table" sizes="(max-width: 639px) 100vw, 50vw" />)}
           {hasVerifiedCover && <span className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-black/35" aria-hidden="true" />}
           <p className="relative z-10 text-[10px] font-semibold uppercase tracking-[.27em]">{cover.label}</p>
-          <span aria-hidden className="absolute -right-6 -top-20 select-none font-serif text-[clamp(9rem,20vw,15rem)] font-medium leading-none opacity-[.14]">{cover.monogram}</span>
+          {experience.id === 'cabana-supper' ? (
+            <span aria-hidden="true" className="absolute right-[9%] top-[42%] h-11 w-[5.5rem] rounded-t-full border-b-2 border-current" style={{ background: 'repeating-conic-gradient(from -90deg at bottom center, currentColor 0deg 5deg, transparent 5deg 12deg)' }} />
+          ) : (
+            <span aria-hidden className="absolute -right-6 -top-20 select-none font-serif text-[clamp(9rem,20vw,15rem)] font-medium leading-none opacity-[.14]">{cover.monogram}</span>
+          )}
           <div className="relative z-10 flex items-end justify-between">
             <span className="max-w-[14ch] font-crimson text-lg italic leading-6 opacity-85">Wine With Pete</span>
             <ArrowUpRight size={24} strokeWidth={1.4} aria-hidden />
@@ -127,7 +126,12 @@ export default function ExplorePage() {
   const hasFilters = term.length > 0 || intent !== 'all' || format !== 'all' || order !== 'curated';
 
   function selectIntent(value: CatalogIntent) { setIntent(value); setPages(1); }
-  function selectEditorialIntent(value: CatalogIntent) { selectIntent(value); document.getElementById('explore-collection')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+  function selectEditorialIntent(value: CatalogIntent) {
+    selectIntent(value);
+    const section = document.getElementById('explore-collection');
+    section?.focus({ preventScroll: true });
+    section?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
   function selectFormat(value: CatalogFormat) { setFormat(value); setPages(1); }
   function selectOrder(value: CatalogOrder) { setOrder(value); setPages(1); }
   function clearFilters() { setTerm(''); setIntent('all'); setFormat('all'); setOrder('curated'); setPages(1); }
@@ -153,12 +157,12 @@ export default function ExplorePage() {
 
       <ExploreEditorial onSelectIntent={selectEditorialIntent} />
 
-      <section id="explore-collection" className="scroll-mt-8 px-5 py-12 sm:px-8 md:px-12 md:py-20 lg:px-16">
+      <section id="explore-collection" tabIndex={-1} aria-labelledby="explore-heading" className="scroll-mt-8 px-5 py-12 sm:px-8 md:px-12 md:py-20 lg:px-16">
         <div className="mx-auto max-w-7xl">
           <div className="grid gap-6 border-b border-black/15 pb-8 lg:grid-cols-[.65fr_1fr] lg:items-end lg:gap-16">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[.24em] text-[#9c3d24]">Find your way in</p>
-              <h2 className="mt-4 font-serif text-3xl leading-[1.13] sm:text-4xl">What sounds good today?</h2>
+              <h2 id="explore-heading" className="mt-4 font-serif text-3xl leading-[1.13] sm:text-4xl">What sounds good today?</h2>
             </div>
             <div className="max-w-2xl">
               <label htmlFor="explore-search" className="block text-xs font-semibold uppercase tracking-[.16em] text-black/65">Search the collection</label>

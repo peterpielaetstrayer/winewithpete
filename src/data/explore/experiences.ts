@@ -14,6 +14,7 @@ export type ExperienceLink = {
   label: string;
   href: string;
   prototype?: boolean;
+  keywords?: readonly string[];
 };
 
 export type Experience = {
@@ -41,11 +42,11 @@ export const experiences: readonly Experience[] = [
     summary: 'Borrow an August menu or make just the crispy herb potato wedges with a bowl of hand-chopped chimichurri.',
     note: 'Six dishes and two working recipes. The one-pan option is an untested adaptation.',
     intents: ['cook'],
-    tags: ['cabana', 'potatoes', 'roast', 'herbs', 'garlic', 'parsley', 'cilantro', 'sauce', 'sheet pan', 'supper', 'side dish'],
+    tags: ['cabana', 'herbs', 'garlic', 'supper', 'menu'],
     links: [
       { format: 'interactive', label: 'See the supper menu', href: '/guides/cabana-supper', prototype: true },
-      { format: 'recipe', label: 'Crispy herb potato wedges', href: '/guides/cabana-supper#wedges', prototype: true },
-      { format: 'recipe', label: 'Cabana chimichurri', href: '/guides/cabana-supper#chimichurri', prototype: true },
+      { format: 'recipe', label: 'Crispy herb potato wedges', href: '/guides/cabana-supper#wedges', keywords: ['potatoes', 'roast', 'sheet pan', 'one pan', 'side dish', 'paprika', 'lemon'], prototype: true },
+      { format: 'recipe', label: 'Cabana chimichurri', href: '/guides/cabana-supper#chimichurri', keywords: ['parsley', 'cilantro', 'sauce', 'shallot', 'vinegar'], prototype: true },
     ],
     primaryHref: '/guides/cabana-supper',
     status: 'prototype',

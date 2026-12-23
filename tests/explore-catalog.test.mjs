@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { experiences } from '../src/data/explore/experiences.ts';
-import { PAGE_SIZE, normalizeSearch, queryExperiences, validateCatalog, visiblePage } from '../src/lib/explore/catalog.ts';
+import { PAGE_SIZE, normalizeSearch, selectDestination, queryExperiences, validateCatalog, visiblePage } from '../src/lib/explore/catalog.ts';
 
 test('catalog has unique verified destinations and one entry per experience', () => {
   assert.deepEqual(validateCatalog(experiences), []);
@@ -96,5 +96,18 @@ test('Cabana is one kitchen preview with direct links for both recipes', () => {
     assert.deepEqual(results[0].links.map(link => link.href), [
       '/guides/cabana-supper', '/guides/cabana-supper#wedges', '/guides/cabana-supper#chimichurri',
     ]);
+  }
+});
+
+test('specific ingredients select the matching recipe, while the whole menu stays available', () => {
+  for (const [term, fragment] of [
+    ['sauce', '#chimichurri'], ['cilantro', '#chimichurri'], ['vinegar', '#chimichurri'],
+    ['sheet pan', '#wedges'], ['potatoes', '#wedges'], ['cabana', ''], ['potatoes sauce', ''],
+  ]) {
+    const meal = queryExperiences(experiences, { term }).find(item => item.id === 'cabana-supper');
+    assert.ok(meal, term);
+    assert.equal(selectDestination(meal, 'all', term).href, '/guides/cabana-supper' + fragment);
+    assert.equal(selectDestination(meal, 'interactive', term).href, meal.primaryHref);
+    if (fragment) assert.equal(selectDestination(meal, 'recipe', term).href, meal.primaryHref + fragment);
   }
 });
