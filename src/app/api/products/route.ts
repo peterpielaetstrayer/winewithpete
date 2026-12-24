@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { successResponse, errorResponse } from '@/lib/api-response';
+import { successResponse } from '@/lib/api-response';
+import { listingError } from '@/lib/listing-errors';
 
 const PUBLIC_PRODUCT_FIELDS = [
   'id',
@@ -51,22 +52,10 @@ export async function GET(request: NextRequest) {
       ascending: false,
     });
 
-    if (error) {
-      return errorResponse(
-        'Failed to fetch products',
-        error.message,
-        'DATABASE_ERROR',
-        500
-      );
-    }
+    if (error) throw error;
 
     return successResponse(products || []);
   } catch (error) {
-    return errorResponse(
-      'Failed to fetch products',
-      error instanceof Error ? error.message : 'Unknown error',
-      'INTERNAL_ERROR',
-      500
-    );
+    return listingError('products', error);
   }
 }

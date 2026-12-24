@@ -1,13 +1,14 @@
+import { editorialMetadata } from '@/lib/editorial-metadata';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = editorialMetadata({
   title: 'Tables | Wine With Pete',
   description:
     'A growing archive of Wine With Pete tables, formats, experiments, menus, places, and people.',
   alternates: { canonical: '/tables' },
-};
+}, 'table');
 
 const tables = [
   {
@@ -15,9 +16,9 @@ const tables = [
     place: 'Virginia Beach',
     date: 'April 11, 2026',
     format: null,
-    status: 'Archive note',
+    status: 'Archive note · Summary only',
     copy:
-      'An early Wine With Pete pilot built around live fire: clams, skewers, steak, cobbler, and an evening designed to move with the fire rather than fight it.',
+      'Clams, skewers, steak and cobbler. At this early Wine With Pete supper, the fire set the pace of the evening.',
     href: null,
     image: null,
     imageAlt: null,
@@ -72,7 +73,7 @@ export default function TablesPage() {
               <>
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#9c3d24]">Table {String(index + 1).padStart(2, '0')}</p>
-                  <p className="mt-3 text-sm leading-6 text-black/48">{table.date}</p>
+                  <p className="mt-3 text-sm leading-6 text-black/65">{table.date}</p>
                 </div>
                 <div>
                   {table.image && table.imageAlt && (
@@ -92,11 +93,11 @@ export default function TablesPage() {
                     </p>
                   )}
                   <h2 className="font-serif text-4xl leading-[1.04] tracking-[-0.02em] sm:text-5xl">{table.title}</h2>
-                  <p className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-black/46">{table.place}</p>
+                  <p className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-black/65">{table.place}</p>
                 </div>
                 <div className="max-w-xl md:pt-1">
                   <p className="text-base leading-7 text-black/62">{table.copy}</p>
-                  <p className={`mt-5 text-[10px] font-semibold uppercase tracking-[0.2em] ${table.href ? 'text-[#9c3d24]' : 'text-black/38'}`}>
+                  <p className={`mt-5 text-[10px] font-semibold uppercase tracking-[0.2em] ${table.href ? 'text-[#9c3d24]' : 'text-black/65'}`}>
                     {table.status}{table.href ? ' →' : ''}
                   </p>
                 </div>
@@ -133,7 +134,7 @@ export default function TablesPage() {
               Some tables remain singular. Others reveal formats worth repeating.
             </p>
             <p className="mt-6 max-w-2xl text-base leading-7 text-black/58">
-              Each record can eventually hold its menu, photographs, wine, recipes, reflections, and the details worth remembering. When an evening produces a repeatable Wine With Pete format, that lineage can live here too. Knife & Fire stays in the record while its original photography is being tracked down; it does not need to delay the archive around it.
+              The Giscours dinner left us a way to taste wine together. The Seoul Bowl Table gave everyone a hand in making the meal. Knife &amp; Fire has a short entry here while we look for the original photographs.
             </p>
           </div>
         </div>

@@ -40,13 +40,13 @@ test('the curated collection leads with published work and keeps the test kitche
 test('task intentions and delivery formats intersect without duplicating entries', () => {
   assert.deepEqual(queryExperiences(experiences, { intent: 'taste' }).map(item => item.id), ['learn-to-notice-wine', 'giscours-vertical']);
   assert.deepEqual(queryExperiences(experiences, { intent: 'read' }).map(item => item.id), ['giscours-vertical', 'seoul-bowl-table']);
-  assert.deepEqual(queryExperiences(experiences, { format: 'print' }).map(item => item.id), ['learn-to-notice-wine', 'better-taco-night']);
+  assert.deepEqual(queryExperiences(experiences, { format: 'print' }).map(item => item.id), ['chipotle-lime-fire-wings', 'learn-to-notice-wine', 'set-a-table', 'better-taco-night', 'cabana-supper']);
   assert.deepEqual(queryExperiences(experiences, { intent: 'gather' }).map(item => item.id), [
-    'set-a-table', 'seoul-bowl-table', 'chipotle-lime-fire-wings', 'giscours-vertical', 'better-taco-night',
+    'set-a-table', 'seoul-bowl-table', 'chipotle-lime-fire-wings', 'giscours-vertical', 'better-taco-night', 'cabana-supper',
   ]);
-  assert.deepEqual(queryExperiences(experiences, { intent: 'gather', format: 'interactive' }).map(item => item.id), ['set-a-table', 'better-taco-night']);
+  assert.deepEqual(queryExperiences(experiences, { intent: 'gather', format: 'interactive' }).map(item => item.id), ['set-a-table', 'better-taco-night', 'cabana-supper']);
   assert.deepEqual(queryExperiences(experiences, { intent: 'gather', order: 'az' }).map(item => item.id), [
-    'giscours-vertical', 'chipotle-lime-fire-wings', 'set-a-table', 'better-taco-night', 'seoul-bowl-table',
+    'giscours-vertical', 'chipotle-lime-fire-wings', 'set-a-table', 'better-taco-night', 'cabana-supper', 'seoul-bowl-table',
   ]);
   assert.deepEqual(queryExperiences(experiences, { intent: 'read', format: 'recipe' }), []);
 });
@@ -155,4 +155,28 @@ test('specific ingredients select the matching recipe, while the whole menu stay
     assert.equal(selectDestination(meal, 'interactive', term).href, meal.primaryHref);
     if (fragment) assert.equal(selectDestination(meal, 'recipe', term).href, meal.primaryHref + fragment);
   }
+});
+
+test('reader words find the tasting lesson and the free host planner', () => {
+  const ids = term => queryExperiences(experiences, { term }).map(item => item.id);
+  for (const term of ['tea', 'Tea?', 'juice', 'tasting notes', 'non-alcoholic', 'nonalcoholic', 'tea / juice']) {
+    assert.deepEqual(ids(term), ['learn-to-notice-wine'], term);
+  }
+  assert.equal(ids('dinner party')[0], 'set-a-table');
+  assert.equal(ids('chipotle-lime')[0], 'chipotle-lime-fire-wings');
+  assert.deepEqual(ids('Chateau Giscours'), ['giscours-vertical']);
+  assert.deepEqual(ids('Korean BBQ'), ['seoul-bowl-table']);
+  assert.deepEqual(ids('printable'), queryExperiences(experiences, { format: 'print' }).map(item => item.id));
+  assert.deepEqual(queryExperiences(experiences, { intent: 'read', format: 'print' }), []);
+});
+
+test('Cabana planning and printing searches keep each recipe in context', () => {
+  const supper = experiences.find(item => item.id === 'cabana-supper');
+  for (const term of ['shopping list', 'prep timeline', 'timing', 'dinner party']) {
+    assert.ok(queryExperiences(experiences, { term, intent: 'gather' }).includes(supper), term);
+  }
+  assert.deepEqual(matchingRecipes(supper, 'tea'), []);
+  assert.equal(selectDestination(supper, 'print', 'brownies').href, supper.primaryHref + '#brownies');
+  assert.equal(selectDestination(supper, 'print', 'shopping list').href, supper.primaryHref);
+  assert.match(selectDestination(supper, 'recipe', 'tenderloin').label, /Cast-iron.*sous-vide notes/);
 });

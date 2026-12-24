@@ -72,7 +72,7 @@ test('task and format filters compose, and empty results can be reset', async ({
   await page.getByRole('button', { name: 'See the whole collection' }).click();
   await expect(page.locator('[data-testid="explore-results"] > article')).toHaveCount(7);
   await page.getByRole('combobox', { name: 'Filter by format' }).selectOption('print');
-  await expect(page.locator('[data-testid="explore-results"] > article')).toHaveCount(2);
+  await expect(page.locator('[data-testid="explore-results"] > article')).toHaveCount(5);
   await expect(page.locator('[data-experience-id="better-taco-night"]')).toBeVisible();
   await expect(page.locator('[data-experience-id="learn-to-notice-wine"]')).toBeVisible();
 });
@@ -80,8 +80,8 @@ test('task and format filters compose, and empty results can be reset', async ({
 test('Gather includes the published host experience and intentionally related tables', async ({ page }) => {
   await page.goto('/explore');
   await page.getByRole('group', { name: 'Explore by purpose' }).getByRole('button', { name: 'Gather' }).click();
-  await expect(page.getByRole('heading', { name: '5 experiences' })).toBeVisible();
-  await expect(page.locator('[data-testid="explore-results"] > article')).toHaveCount(5);
+  await expect(page.getByRole('heading', { name: '6 experiences' })).toBeVisible();
+  await expect(page.locator('[data-testid="explore-results"] > article')).toHaveCount(6);
   await expect(page.locator('[data-experience-id="set-a-table"]')).toBeVisible();
   await expect(page.locator('[data-testid="explore-results"] > article').first()).toHaveAttribute('data-experience-id', 'set-a-table');
   await expect(page.locator('[data-experience-id="seoul-bowl-table"]')).toBeVisible();
@@ -299,4 +299,26 @@ test('Cabana counts shared pickles once and can print one recipe outside the men
   await expect(page.locator('#aioli')).toBeHidden();
   await expect(page.locator('#wedges')).toBeVisible();
   await expect(page.locator('#chimichurri')).toBeVisible();
+});
+
+test('the opening shortcut focuses search and printable results explain in-page controls', async ({ page }) => {
+  await page.goto('/explore');
+  await page.getByRole('link', { name: 'Search & browse' }).click();
+  const search = page.getByRole('searchbox', { name: 'Search the collection' });
+  await expect(search).toBeFocused();
+  await expect(search).toBeInViewport();
+  await search.fill('tea');
+  await expect(page.locator('[data-experience-id]')).toHaveCount(1);
+  await expect(page.locator('[data-experience-id="learn-to-notice-wine"]')).toBeVisible();
+  await search.fill('dinner party');
+  await expect(page.locator('[data-experience-id]').first()).toHaveAttribute('data-experience-id', 'set-a-table');
+  await search.clear();
+  await page.getByText('Format & sort').click();
+  await page.getByLabel('Filter by format').selectOption('print');
+  const wings = page.locator('[data-experience-id="chipotle-lime-fire-wings"]');
+  const planner = page.locator('[data-experience-id="set-a-table"]');
+  await expect(wings).toContainText('Print recipe');
+  await expect(planner).toContainText('Print your score');
+  await expect(wings.getByRole('link').first()).toHaveAttribute('href', '/recipes/chipotle-lime-fire-wings');
+  await expect(planner.getByRole('link').first()).toHaveAttribute('href', '/guides/set-a-table');
 });

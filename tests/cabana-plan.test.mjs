@@ -98,3 +98,18 @@ test('oven jobs are sequenced and the historical sous-vide temperature is never 
   assert.match(details(dessert)['Dark chocolate'], /170 g/);
   assert.match(details(dessert)['Espresso powder'], /optional/);
 });
+
+test('single dish shopping scopes include required preparations even when selected outside the menu', () => {
+  for (const [ids, half, cards, checks] of [
+    [['brownies'], false, 1, 11],
+    [['crostini'], false, 5, 23],
+    [['wedges', 'chimichurri'], true, 2, 15],
+    [['crostini', 'salad'], false, 6, 28],
+    [menu, false, 11, 50],
+  ]) {
+    const plan = makePlan(ids, half);
+    assert.equal(plan.included.length, cards);
+    assert.equal(plan.items.length, checks);
+  }
+  assert.deepEqual(makePlan(['salad'], false).included, ['pickled-onions', 'salad']);
+});

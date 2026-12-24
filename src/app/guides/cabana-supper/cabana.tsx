@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { ArrowLeft, ArrowUp, ArrowUpRight, Bookmark, Check, Printer } from 'lucide-react';
 import { halfWedges, recipes, type Dish } from './recipes';
 import { makePlan } from './plan';
@@ -26,17 +26,29 @@ function jump(id: string) {
   target.scrollIntoView({ block: 'start', behavior: 'instant' });
 }
 
-function Print({ sheet, children }: { sheet?: string; children: string }) {
+// A recipe plan travels in the URL. It never replaces the cook’s current menu.
+const subscribe = (notify: () => void) => {
+  window.addEventListener('hashchange', notify);
+  return () => window.removeEventListener('hashchange', notify);
+};
+const fragment = () => window.location.hash.slice(1);
+const initial = () => '';
+
+function Print({ sheet, companions = [], children }: {
+  sheet?: string; companions?: string[]; children: string;
+}) {
   function print() {
     const root = document.getElementById('cabana');
     if (!root) return;
+    const sheets = sheet ? [sheet, ...companions] : [];
     if (sheet) root.dataset.sheet = sheet;
-    else delete root.dataset.sheet;
-    const one = sheet ? document.getElementById(sheet) : null;
-    if (one) one.dataset.print = 'yes';
+    else root.dataset.printMenu = 'yes';
+    const targets = sheets.map(id => document.getElementById(id));
+    for (const el of targets) if (el) el.dataset.print = 'yes';
     window.addEventListener('afterprint', () => {
       delete root.dataset.sheet;
-      if (one) delete one.dataset.print;
+      delete root.dataset.printMenu;
+      for (const el of targets) if (el) delete el.dataset.print;
     }, { once: true });
     window.print();
   }
@@ -90,6 +102,8 @@ function Card({ entry, n, menu, saved, onSave, warning }: {
   const ingredients = half ? halfWedges : entry.ingredients;
   const facts = isPotato ? [half ? '1 sheet pan' : '2 sheet pans', '450°F', '7–10 min parboil', '35–45 min roast'] : entry.facts;
   const portion = half ? '3–4 side portions (estimate)' : entry.yieldText;
+  const cards = makePlan([id], half).included;
+  const scope = id + (half ? '-half' : '');
   const isMeat = ['crostini', 'tenderloin', 'coastal-fire', 'lemon-chicken'].includes(id);
   return (
     <section id={id} tabIndex={-1} className={s.recipe} aria-labelledby={heading} data-on={menu.included.includes(id)}>
@@ -99,7 +113,13 @@ function Card({ entry, n, menu, saved, onSave, warning }: {
       <div className={s.tools}>
         <Choose id={id} menu={menu} />
         <button type="button" className={s.save} onClick={onSave} aria-pressed={saved}><Bookmark fill={saved ? 'currentColor' : 'none'} size={16} aria-hidden />{saved ? 'Saved here' : 'Save recipe'}</button>
-        <Print sheet={id}>{isPotato ? 'Print the wedges' : isSauce ? 'Print the sauce' : 'Print recipe'}</Print>
+        <Print sheet={id}>{cards.length > 1 ? 'Print card only' : isPotato ? 'Print the wedges' : isSauce ? 'Print the sauce' : 'Print recipe'}</Print>
+        {cards.length > 1 && <Print sheet={id} companions={cards.filter(c => c !== id)}>{'Print with preparations (' + cards.length + ' cards)'}</Print>}
+      </div>
+      <div className={s.actions}>
+        <a href={'#shopping-' + scope}>Shop for {id === 'brownies' ? 'brownies' : 'this recipe'}</a>
+        <a href={'#timing-' + scope}>Prep this recipe</a>
+        {isPotato && <a href={'#shopping-wedges-sauce' + (half ? '-half' : '')}>Shop for wedges &amp; sauce</a>}
       </div>
       {warning && <p role="status" className={s.error}>{warning}</p>}
       {isPotato && <><p className={s.pair}>Making both? <a href="#chimichurri">Start with the chimichurri</a>.</p>
@@ -126,6 +146,7 @@ function Card({ entry, n, menu, saved, onSave, warning }: {
         </div>
       </div>
       <aside className={s.note}><h3>{isPotato ? 'Two bites' : isSauce ? 'From the supper' : id === 'tenderloin' ? 'Pete’s sous-vide notes' : 'At the table'}</h3><p>{tip}</p></aside>
+      {isPotato && <p className={s.pair}>Take a sip of the same wine, tea or juice before and after the chimichurri. What changed? <Link href="/guides/learn-to-notice-wine">Try the tasting lesson</Link>.</p>}
       {isMeat && <p className={s.source}>Home cooking guidance from <a href={guide}>FoodSafety.gov</a>. Use a food thermometer.</p>}
       {related.length > 0 && <div className={s.relations}>
         <span>Goes with</span>
@@ -133,9 +154,74 @@ function Card({ entry, n, menu, saved, onSave, warning }: {
       </div>}
       <div className={s.bottom}>
         <a href="#menu"><ArrowUp size={16} aria-hidden /> Back to the menu</a>
-        <a href="#shopping">Shopping list <ArrowUpRight size={15} aria-hidden /></a>
+        <a href={'#shopping-' + scope}>Shopping list for this recipe <ArrowUpRight size={15} aria-hidden /></a>
       </div>
     </section>
+  );
+}
+
+function PlanSections({ plan, half, entry, suffix = '', paired, menu }: {
+  plan: ReturnType<typeof makePlan>; half: boolean; entry?: Dish; suffix?: string; paired?: boolean; menu: MenuProps;
+}) {
+  const { items, included, phases } = plan;
+  const groups = [...new Set(items.map(item => item.group))];
+  const meal = included.length > 0;
+  const shopId = 'shopping' + suffix;
+  const prepId = 'timing' + suffix;
+  const type = entry ? 'recipe' : 'menu';
+  // A shared one-pan link can differ from the batch in the visitor’s saved menu.
+  const switchBatch = entry?.id === 'wedges' && half !== menu.half;
+  const returnLink = entry && <a href={'#' + entry.id} onClick={switchBatch ? () => menu.onHalf(half) : undefined}>
+    {switchBatch ? 'Use ' + (half ? 'one pan' : 'two pans') + ' and open recipe' : 'Back to recipe'}
+  </a>;
+  const description = meal && <div className={s.scope}>
+    <strong>{entry ? (paired ? 'Wedges & chimichurri' : entry.title) : 'My menu'}</strong>
+    <p>{included.length} {included.length === 1 ? 'card' : 'cards'} · {items.length} shopping and kitchen checks</p>
+    {entry && included.length > 1 && <p>With {included.filter(id => id !== entry.id).map(id => dish(id).title).join(', ')}</p>}
+    {entry && <p className={s.temporary}>{switchBatch
+      ? 'Opening the recipe in this batch also changes your current menu. Your saved menu stays as it was.'
+      : 'This recipe plan leaves your menu unchanged.'}</p>}
+  </div>;
+  return (
+    <>
+      <section className={s.section} id={shopId} data-plan={type} aria-labelledby={shopId + '-heading'} tabIndex={-1}>
+        <p className={s.eyebrow}>The Cabana Supper &nbsp; / &nbsp; Before you cook</p>
+        <h2 id={shopId + '-heading'}>Shopping list</h2>
+        {description}
+        {!meal ? <a href="#menu">Choose a dish to see what you need.</a> : <>
+          <p className={s.small}>One batch of each selection. Shared preparations appear once.{included.includes('wedges') && (half ? ' Includes the untested one-pan half batch.' : ' Includes two pans of wedges.')}</p>
+          <div className={s.actions}><Print sheet={shopId}>Print shopping list</Print>
+            <a href={'#' + prepId}>Prep timeline</a>
+            {returnLink}
+            {entry ? <a href="#shopping">My menu list</a> : <a href="#menu">Edit menu</a>}</div>
+          <div className={s.shopping}>
+            {groups.map(group => <div key={group} className={s.aisle}>
+              <h3>{group}</h3>
+              <ul className={s.list}>{items.filter(item => item.group === group).map(item => (
+                <li key={item.name + item.detail}><label><input type="checkbox" /><span><b>{item.name}</b><small>{item.detail}</small></span></label></li>
+              ))}</ul>
+            </div>)}
+          </div>
+        </>}
+      </section>
+      <section className={s.section} id={prepId} data-plan={type} aria-labelledby={prepId + '-heading'} tabIndex={-1}>
+        <p className={s.eyebrow}>The Cabana Supper &nbsp; / &nbsp; A host’s plan</p>
+        <h2 id={prepId + '-heading'}>Prep timeline</h2>
+        {description}
+        {!meal ? <a href="#menu">Choose a dish to see your timeline.</a> : <>
+          <p className={s.sub}>A suggested order for one kitchen. Adjust it to your oven, your guests and the size of the meal.</p>
+          <div className={s.actions}><Print sheet={prepId}>Print timeline</Print>
+            <a href={'#' + shopId}>Shopping list</a>
+            {returnLink}
+            {entry ? <a href="#timing">My menu timeline</a> : <a href="#menu">Edit menu</a>}</div>
+          {phases.map((phase, i) => <div key={phase.title} className={s.phase}>
+            <h3><i>{number(i+1)}</i> {phase.title}</h3>
+            <ul>{phase.steps.map(step => <li key={step}>{step}</li>)}</ul>
+          </div>)}
+          <p className={s.source}>Keep chilled foods at 40°F or below. Refrigerate perishables within two hours, or one hour above 90°F. See <a href="https://www.foodsafety.gov/keep-food-safe/4-steps-to-food-safety">FoodSafety.gov</a>.</p>
+        </>}
+      </section>
+    </>
   );
 }
 
@@ -147,8 +233,18 @@ export default function Cabana() {
   const [warning, setWarning] = useState('');
   const [stored, setStored] = useState(false);
   const [restored, setRestored] = useState(false);
-  const { items, phases, included } = makePlan(selected, half);
-  const groups = [...new Set(items.map(item => item.group))];
+  const menuPlan = makePlan(selected, half);
+  const { items, included } = menuPlan;
+  const hash = useSyncExternalStore(subscribe, fragment, initial);
+  const scope = hash.match(/^(shopping|timing)-(.+)$/);
+  const scopeId = scope?.[2].replace(/-half$/, '');
+  const paired = scopeId === 'wedges-sauce';
+  const entry = recipes.find(r => r.id === (paired ? 'wedges' : scopeId));
+  const scopeHalf = entry?.id === 'wedges' && hash.endsWith('-half');
+  const suffix = entry ? '-' + scope?.[2] : '';
+  const activeCard = recipes.find(r => r.id === hash);
+  const navSuffix = activeCard ? '-' + activeCard.id + (activeCard.id === 'wedges' && half ? '-half' : '') : suffix;
+  const chicken = included.includes('coastal-fire') || included.includes('lemon-chicken');
   const meal = included.length > 0;
 
   useEffect(() => {
@@ -172,21 +268,18 @@ export default function Cabana() {
 
   useEffect(() => {
     if (!restored) return;
-    const fragment = window.location.hash;
-    if (!['menu', 'shopping', 'timing', ...main, ...sides].includes(fragment.slice(1))) return;
-    const [entry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
-    if (entry?.type === 'back_forward') return;
+    if (!['menu', 'shopping' + suffix, 'timing' + suffix, ...main, ...sides].includes(hash)) return;
     const frame = window.requestAnimationFrame(() => {
-      if (window.location.hash !== fragment) return;
-      const target = document.getElementById(fragment.slice(1));
+      if (fragment() !== hash) return;
+      const target = document.getElementById(hash);
       const heading = target?.querySelector('h2')?.getBoundingClientRect();
-      if (target && heading && (heading.top < 55 || heading.bottom > window.innerHeight)) {
+      if (target && heading && (suffix || heading.top < 55 || heading.bottom > window.innerHeight)) {
         target.scrollIntoView({ block: 'start', behavior: 'instant' });
         target.focus({ preventScroll: true });
       }
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [restored]);
+  }, [restored, hash, suffix]);
 
   function change(ids: string[], small = half) {
     setSelected(ids);
@@ -234,7 +327,7 @@ export default function Cabana() {
   );
 
   return (
-    <div className={s.guide} id="cabana" data-empty={!meal} data-custom={meal && included.length < recipes.length}>
+    <div className={s.guide} id="cabana" data-empty={!meal} data-scoped={!!entry}>
       <div className={s.trail}>
         <Link href="/explore#explore-collection"><ArrowLeft size={16} aria-hidden /> Explore</Link>
         <span>Kitchen preview</span>
@@ -255,7 +348,7 @@ export default function Cabana() {
           {saved.length > 0 && <optgroup label="Saved here">{saved.map(id => <option value={id} key={id}>{dish(id).title}</option>)}</optgroup>}
           <optgroup label="All recipes">{recipes.map(r => <option key={r.id} value={r.id}>{r.title}</option>)}</optgroup>
         </select>
-        <a href="#shopping">Shop</a><a href="#timing">Timing</a>
+        <a href={'#shopping' + navSuffix}>Shop</a><a href={'#timing' + navSuffix}>Timing</a>
       </nav>
       <div className={s.paper}>
         <section id="menu" tabIndex={-1} className={s.menu} aria-labelledby="menu-heading">
@@ -288,44 +381,22 @@ export default function Cabana() {
               {meal && <div className={s.actions}><a href="#shopping">Shopping list</a><a href="#timing">Prep timeline</a><Print>Print my menu</Print></div>}
             </div>
           </div>
-          <aside className={s.note}>
+          {chicken ? <aside className={s.note}>
             <h3>Give the cook a chair.</h3>
-            <p>At the Cabana Supper, tending each piece of chicken over charcoal took a lot of attention. Let the oven handle the potatoes. Make the sauce first, put the lemon and grater by the oven, then pull up a chair while the wedges roast.</p>
-          </aside>
+            <p>At the Cabana Supper, tending the chicken over charcoal kept the cook busy. Ask someone to take a turn at the grill, or have a guest finish the plates while you tend the fire.{included.includes('coastal-fire') && included.includes('lemon-chicken') && ' Cooking solo? Pick one of the two marinades.'}</p>
+          </aside> : included.includes('wedges') ? <aside className={s.note}>
+            <h3>Give the cook a chair.</h3>
+            <p>{included.includes('chimichurri') && 'Make the chimichurri first. '}Set the lemon and grater by the oven. When the wedges go in, set a timer and pull up a chair.</p>
+          </aside> : null}
+          {!meal && <p className={s.empty}>Your menu is empty. Add a dish to build a shopping list, a timeline and a printable menu.</p>}
         </section>
-        <section className={s.section} id="shopping" aria-labelledby="shopping-heading" tabIndex={-1}>
-          <p className={s.eyebrow}>The Cabana Supper &nbsp; / &nbsp; Before you cook</p>
-          <h2 id="shopping-heading">Shopping list</h2>
-          {!meal ? <a href="#menu">Choose a dish to see what you need.</a> : <>
-            <p className={s.small}>One batch of each selection. Shared preparations appear once.{included.includes('wedges') && (half ? ' Includes the untested one-pan half batch.' : ' Includes two pans of wedges.')}</p>
-            <div className={s.actions}><Print sheet="shopping">Print shopping list</Print><a href="#menu">Edit menu</a></div>
-            <div className={s.shopping}>
-              {groups.map(group => <div key={group} className={s.aisle}>
-                <h3>{group}</h3>
-                <ul className={s.list}>{items.filter(item => item.group === group).map(item => (
-                  <li key={item.name + item.detail}><label><input type="checkbox" /><span><b>{item.name}</b><small>{item.detail}</small></span></label></li>
-                ))}</ul>
-              </div>)}
-            </div>
-          </>}
-        </section>
-        <section className={s.section} id="timing" aria-labelledby="timing-heading" tabIndex={-1}>
-          <p className={s.eyebrow}>The Cabana Supper &nbsp; / &nbsp; A host’s plan</p>
-          <h2 id="timing-heading">Prep timeline</h2>
-          {!meal ? <a href="#menu">Choose a dish to see your timeline.</a> : <>
-            <p className={s.sub}>A suggested order for one kitchen. Adjust it to your oven, your guests and the size of the meal.</p>
-            <div className={s.actions}><Print sheet="timing">Print timeline</Print><a href="#menu">Edit menu</a></div>
-            {phases.map((phase, i) => <div key={phase.title} className={s.phase}>
-              <h3><i>{number(i+1)}</i> {phase.title}</h3>
-              <ul>{phase.steps.map(step => <li key={step}>{step}</li>)}</ul>
-            </div>)}
-            <p className={s.source}>Keep chilled foods at 40°F or below. Refrigerate perishables within two hours, or one hour above 90°F. See <a href="https://www.foodsafety.gov/keep-food-safe/4-steps-to-food-safety">FoodSafety.gov</a>.</p>
-          </>}
-        </section>
+        <PlanSections plan={menuPlan} half={half} menu={menu} />
+        {entry && <PlanSections key={suffix} suffix={suffix} entry={entry} paired={paired} half={scopeHalf} menu={menu}
+          plan={makePlan(paired ? ['wedges', 'chimichurri'] : [entry.id], scopeHalf)} />}
         {recipes.map((r, i) => <Card key={r.id} entry={r} n={i + 1} menu={menu}
           saved={saved.includes(r.id)} onSave={() => bookmark(r.id)}
           warning={warning === r.id ? 'This browser cannot save the recipe. Choose Print to keep a PDF.' : ''} />)}
-        <p className={s.end}>Adapted from The Cabana Supper, August 2026. Kitchen preview. The one-pan adaptation awaits a repeat cook. Changes to a shopping quantity clear that item’s check.</p>
+        <p className={s.end}>Adapted from The Cabana Supper, August 2026. Kitchen preview. The one-pan wedges and oven roast await kitchen tests. Changes to a shopping quantity clear that item’s check.</p>
       </div>
     </div>
   );

@@ -67,7 +67,7 @@ export const recipes: Dish[] = [
     category: 'Tenderloin at home',
     page: 4,
     intro: 'The hot-oven option from the supper guide, adapted for a home roast. Sear the beef first so you can see the crust before it goes into the oven.',
-    yieldText: 'One 2–4 lb roast',
+    yieldText: 'One 2–4 lb roast · home adaptation',
     facts: ['425°F oven', '145°F minimum center', 'At least 3 min rest'],
     ingredients: [
       ['2–4 lb', 'center-cut beef tenderloin'],
@@ -91,7 +91,7 @@ export const recipes: Dish[] = [
     category: 'The sauces',
     page: 5,
     intro: 'Chop the herbs by hand. You should still see the little pieces of parsley and cilantro when you lift the spoon.',
-    yieldText: 'About 2 cups',
+    yieldText: 'About 2 cups (estimated)',
     facts: ['Original batch', 'Knife, board and bowl'],
     ingredients: [
       ['2 packed cups', 'finely chopped Italian parsley'],
