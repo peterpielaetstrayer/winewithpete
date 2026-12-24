@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { GatheringPaths } from '@/components/gathering-paths';
 
 const entryways = [
   {
@@ -38,9 +39,9 @@ const entryways = [
 
 const journalItems = [
   {
-    eyebrow: 'Essay',
-    title: 'Why the Table Still Matters',
-    copy: 'On belonging, ritual, and one of the oldest social technologies we have.',
+    eyebrow: 'Writing',
+    title: 'Browse essays',
+    copy: 'On hospitality, attention, and the conversations we make room for around a table.',
     href: '/essays',
     image: '/images/explore-v03/wine-table.webp',
   },
@@ -210,7 +211,7 @@ export default function Home() {
                     className="object-cover"
                   />
                 </div>
-                <p className="mt-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-black/50">From the fire</p>
+                <p className="mt-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-black/65">From the fire</p>
                 <h3 className="mt-1 font-serif text-xl">Fire changes the pace of an evening.</h3>
               </article>
 
@@ -224,7 +225,7 @@ export default function Home() {
                     className="object-cover"
                   />
                 </div>
-                <p className="mt-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-black/50">The work</p>
+                <p className="mt-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-black/65">The work</p>
                 <h3 className="mt-1 font-serif text-xl">The meal matters. So does what happens around it.</h3>
               </article>
             </div>
@@ -235,14 +236,16 @@ export default function Home() {
       {/* Gather */}
       <section id="gather" className="scroll-mt-20 border-b border-black/10 bg-[#eee4d7] px-5 py-20 sm:px-8 md:px-12 md:py-28 lg:px-16">
         <div className="mx-auto max-w-7xl">
-          <div className="mb-12 max-w-3xl md:mb-16">
+          <div className="max-w-3xl">
             <p className="mb-5 text-[11px] font-semibold uppercase tracking-[0.25em] text-[#9c3d24]">Gather</p>
             <h2 className="font-serif text-4xl font-medium leading-[1.05] tracking-[-0.025em] sm:text-5xl lg:text-6xl">
-              Bring people together. We&apos;ll help shape what happens around the table.
+              Who would you like around the table?
             </h2>
           </div>
 
-          <div className="grid gap-px bg-black/15 lg:grid-cols-2">
+          <GatheringPaths />
+
+          <div className="mt-10 grid gap-px bg-black/15 md:mt-16 lg:grid-cols-2">
             <article className="grid bg-[#f4efe7] md:grid-cols-[1.02fr_.98fr] lg:grid-cols-1 xl:grid-cols-[1.02fr_.98fr]">
               <div className="relative min-h-[340px] md:min-h-[460px] lg:min-h-[390px] xl:min-h-[500px]">
                 <Image

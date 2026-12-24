@@ -96,7 +96,7 @@ export default function JoinPage() {
                 required
                 aria-invalid={error ? 'true' : 'false'}
                 aria-describedby={error ? 'founding-table-error' : 'founding-table-note'}
-                className="min-h-12 flex-1 border border-black/25 bg-transparent px-4 text-base outline-none transition-colors placeholder:text-black/35 focus:border-[#9c3d24]"
+                className="min-h-12 flex-1 border border-black/25 bg-transparent px-4 text-base outline-none transition-colors placeholder:text-black/60 focus:border-[#9c3d24]"
               />
               <button
                 type="submit"
@@ -109,7 +109,7 @@ export default function JoinPage() {
             {error ? (
               <p id="founding-table-error" className="mt-3 text-sm text-[#9c3d24]" role="alert">{error}</p>
             ) : (
-              <p id="founding-table-note" className="mt-3 text-xs leading-5 text-black/45">Free email signup, not yet a member account. Occasional notes. Unsubscribe anytime.</p>
+              <p id="founding-table-note" className="mt-3 text-sm leading-5 text-black/65">Occasional emails, free of charge. No account required. Unsubscribe anytime.</p>
             )}
           </form>
         </div>
