@@ -64,7 +64,7 @@ export function GatheringInterestForm() {
     <form onSubmit={handleSubmit} className="border-y border-black/15 py-8">
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="block">
-          <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-black/50">Name</span>
+          <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-black/65">Name</span>
           <input
             type="text"
             value={name}
@@ -75,7 +75,7 @@ export function GatheringInterestForm() {
         </label>
 
         <label className="block">
-          <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-black/50">Email</span>
+          <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-black/65">Email</span>
           <input
             type="email"
             value={email}
@@ -87,18 +87,18 @@ export function GatheringInterestForm() {
       </div>
 
       <label className="mt-5 block">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-black/50">Location <span className="font-normal normal-case tracking-normal text-black/35">optional</span></span>
+        <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-black/65">Location <span className="font-normal normal-case tracking-normal text-black/65">optional</span></span>
         <input
           type="text"
           value={location}
           onChange={(event) => setLocation(event.target.value)}
           placeholder="City, State"
-          className="mt-2 min-h-12 w-full border border-black/20 bg-transparent px-4 outline-none placeholder:text-black/30 focus:border-[#9c3d24]"
+          className="mt-2 min-h-12 w-full border border-black/20 bg-transparent px-4 outline-none placeholder:text-black/60 focus:border-[#9c3d24]"
         />
       </label>
 
       <fieldset className="mt-6">
-        <legend className="text-[10px] font-semibold uppercase tracking-[0.18em] text-black/50">I&apos;m interested in</legend>
+        <legend className="text-[10px] font-semibold uppercase tracking-[0.18em] text-black/65">I&apos;m interested in</legend>
         <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-6">
           {[
             ['attend', 'Attending'],

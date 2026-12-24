@@ -1,25 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { PublicListing } from '@/components/public-listing';
 
 import { analyticsEvents } from '@/lib/analytics';
 import type { FeaturedEssay } from '@/lib/types';
 
+function validItem(item: FeaturedEssay) {
+  return item.id != null && typeof item.url === 'string' && /^https?:\/\//i.test(item.url);
+}
+
 export default function EssaysPage() {
-  const [featuredEssays, setFeaturedEssays] = useState<FeaturedEssay[]>([]);
-  const [essaysLoading, setEssaysLoading] = useState(true);
-
-  useEffect(() => {
-    fetch('/api/essays')
-      .then((response) => response.json())
-      .then((data) => {
-        if (data.success) setFeaturedEssays(data.data || []);
-      })
-      .catch((error) => console.error('Failed to fetch essays:', error))
-      .finally(() => setEssaysLoading(false));
-  }, []);
-
   return (
     <div className="bg-[#f4efe7] text-[#211d19]">
       <section className="border-b border-black/10 px-5 py-20 sm:px-8 md:px-12 md:py-28 lg:px-16">
@@ -54,34 +45,41 @@ export default function EssaysPage() {
           </div>
 
           <div className="border-y border-black/15">
-            {essaysLoading ? (
-              <p className="py-10 text-sm text-black/45">Loading essays…</p>
-            ) : featuredEssays.length > 0 ? (
-              featuredEssays.map((essay, index) => (
-                <a
-                  key={essay.id}
-                  href={essay.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => analyticsEvents.essayClicked(essay.title || 'Untitled', essay.url)}
-                  className="group grid gap-5 border-b border-black/10 py-8 last:border-b-0 sm:grid-cols-[70px_1fr] sm:gap-7"
-                >
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9c3d24]">{String(index + 1).padStart(2, '0')}</p>
-                  <div>
-                    <h3 className="font-serif text-3xl leading-[1.08] transition-colors group-hover:text-[#9c3d24] sm:text-4xl">
-                      {essay.title || 'Untitled Essay'}
-                    </h3>
-                    {essay.excerpt && <p className="mt-4 max-w-2xl text-base leading-7 text-black/58">{essay.excerpt}</p>}
-                    <span className="mt-5 inline-block text-xs font-semibold uppercase tracking-[0.16em] text-[#9c3d24]">Read essay →</span>
-                  </div>
-                </a>
-              ))
-            ) : (
-              <div className="py-10">
-                <p className="font-serif text-3xl">The featured shelf is being recut.</p>
-                <p className="mt-4 max-w-xl text-base leading-7 text-black/58">The full archive remains available on Substack while the Journal is reorganized around the new Wine With Pete world.</p>
-              </div>
-            )}
+            <PublicListing
+              path="/api/essays"
+              validate={validItem}
+              loading="Loading essays…"
+              unavailable="We couldn’t load featured essays."
+              retryLabel="Retry essays"
+              fallback={<a href="https://winewithpete.substack.com" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center text-[#87341f] underline underline-offset-4">Read on Substack ↗</a>}
+            >
+              {featuredEssays => featuredEssays.length > 0 ? (
+                featuredEssays.map((essay, index) => (
+                  <a
+                    key={essay.id}
+                    href={essay.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => analyticsEvents.essayClicked(essay.title || 'Untitled', essay.url)}
+                    className="group grid gap-5 border-b border-black/10 py-8 last:border-b-0 sm:grid-cols-[70px_1fr] sm:gap-7"
+                  >
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9c3d24]">{String(index + 1).padStart(2, '0')}</p>
+                    <div>
+                      <h3 className="font-serif text-3xl leading-[1.08] transition-colors group-hover:text-[#9c3d24] sm:text-4xl">
+                        {essay.title || 'Untitled Essay'}
+                      </h3>
+                      {essay.excerpt && <p className="mt-4 max-w-2xl text-base leading-7 text-black/58">{essay.excerpt}</p>}
+                      <span className="mt-5 inline-block text-xs font-semibold uppercase tracking-[0.16em] text-[#9c3d24]">Read essay →</span>
+                    </div>
+                  </a>
+                ))
+              ) : (
+                <div className="py-10">
+                  <p className="font-serif text-3xl">There are no featured essays right now.</p>
+                  <p className="mt-4 max-w-xl text-base leading-7 text-black/58">You can still browse the full archive on Substack.</p>
+                </div>
+              )}
+            </PublicListing>
           </div>
         </div>
       </section>

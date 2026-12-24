@@ -1,13 +1,14 @@
+import { editorialMetadata } from '@/lib/editorial-metadata';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = editorialMetadata({
   title: 'About | Wine With Pete',
   description:
     'Why Wine With Pete exists, the path that led Pete to the table, and the gathering culture project growing around food, wine, fire, hospitality, and conversation.',
   alternates: { canonical: '/about' },
-};
+}, 'fire');
 
 export default function AboutPage() {
   return (

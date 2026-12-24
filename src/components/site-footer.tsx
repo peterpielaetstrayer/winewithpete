@@ -23,7 +23,7 @@ export function SiteFooter() {
             <Link href="/journal" className="block transition-colors hover:text-white">Journal</Link>
             <Link href="/tables" className="block transition-colors hover:text-white">Tables</Link>
             <Link href="/about" className="block transition-colors hover:text-white">About</Link>
-            <Link href="/join" className="block transition-colors hover:text-white">Founding Table</Link>
+            <Link href="/join" className="block transition-colors hover:text-white">Join the Founding Table · Free email</Link>
           </nav>
 
           <div>
@@ -51,7 +51,7 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-14 flex flex-col gap-4 border-t border-white/10 pt-6 text-[11px] text-white/42 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-14 flex flex-col gap-4 border-t border-white/10 pt-6 text-[11px] text-white/65 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} Wine With Pete</p>
           <p>Food · wine · fire · hospitality · conversation</p>
         </div>

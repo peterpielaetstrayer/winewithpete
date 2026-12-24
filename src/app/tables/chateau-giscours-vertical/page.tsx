@@ -1,13 +1,14 @@
+import { editorialMetadata } from '@/lib/editorial-metadata';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = editorialMetadata({
   title: 'Château Giscours Vertical | Wine With Pete',
   description:
     'The first Red Wine Exploration Board: four vintages of Château Giscours around one table, with food, shared observation, and conversation.',
   alternates: { canonical: '/tables/chateau-giscours-vertical' },
-};
+}, 'giscours');
 
 const menu = [
   'Mushroom toast',

@@ -65,7 +65,7 @@ export function SiteHeader() {
             href="/join"
             className={`border-b pb-1 text-xs font-semibold uppercase tracking-[0.12em] transition-colors ${isHome ? 'border-[#ffd4b6] text-[#ffd4b6] hover:text-white' : 'border-[#9c3d24] text-[#9c3d24] hover:text-[#6f2819]'} ${focusClass}`}
           >
-            Join the Table
+            Join the Founding Table<span className="hidden lg:inline"> · Free email</span>
           </Link>
         </nav>
 
@@ -106,8 +106,9 @@ export function SiteHeader() {
             <Link href="/about" className="border-b border-black/10 py-4 font-serif text-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9c3d24]" onClick={() => setIsMenuOpen(false)}>
               About
             </Link>
-            <Link href="/join" className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-[#9c3d24] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9c3d24]" onClick={() => setIsMenuOpen(false)}>
-              Join the Founding Table →
+            <Link href="/join" className="mt-3 inline-flex min-h-12 items-center justify-between gap-3 text-xs font-semibold uppercase tracking-[0.12em] text-[#9c3d24] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9c3d24]" onClick={() => setIsMenuOpen(false)}>
+              <span>Join the Founding Table <span className="block text-sm font-normal normal-case tracking-normal">Free email</span></span>
+              <span aria-hidden="true">→</span>
             </Link>
           </nav>
         </div>
