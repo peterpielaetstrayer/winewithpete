@@ -2,35 +2,18 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { PublicListing } from '@/components/public-listing';
 
 import { getFeaturedRecipes } from '@/data/recipes';
 import type { Product } from '@/lib/types';
 
 const featuredRecipes = getFeaturedRecipes();
 
+function validItem(item: Product) {
+  return item.id != null && typeof item.name === 'string' && (!item.image_path || typeof item.image_path === 'string');
+}
+
 export default function RecipesPage() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [productsLoading, setProductsLoading] = useState(true);
-  const [productsError, setProductsError] = useState(false);
-  useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        const response = await fetch('/api/products?category=digital');
-        if (!response.ok) throw new Error('Guide catalog unavailable');
-        const data = await response.json();
-        setProducts(data.data || []);
-      } catch (error) {
-        console.error('Failed to fetch digital products:', error);
-        setProductsError(true);
-      } finally {
-        setProductsLoading(false);
-      }
-    };
-
-    fetchProducts();
-  }, []);
-
   const productImageUrl = (product: Product) => {
     if (!product.image_path) return null;
     if (product.image_path.startsWith('http')) return product.image_path;
@@ -46,6 +29,7 @@ export default function RecipesPage() {
             <h1 className="mt-5 max-w-[10ch] font-serif text-5xl font-medium leading-[.98] tracking-[-0.035em] sm:text-6xl md:text-7xl">
               Things worth making and passing on.
             </h1>
+            <Link href="/explore" className="mt-5 inline-flex min-h-12 items-center font-medium text-[#87341f] underline underline-offset-4">All free recipes, guides and table stories →</Link>
           </div>
           <p className="max-w-xl font-crimson text-2xl leading-9 text-black/68 sm:text-[1.55rem] sm:leading-10 lg:justify-self-end">
             Field recipes, practical guides, and designed resources that come out of real tables, fires, and experiments.
@@ -71,7 +55,7 @@ export default function RecipesPage() {
                   >
                     <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9c3d24]">{String(index + 1).padStart(2, '0')}</p>
                     <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-black/42">{recipe.meta.occasion}</p>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-black/65">{recipe.meta.occasion}</p>
                       <h3 className="mt-2 font-serif text-3xl leading-[1.08] transition-colors group-hover:text-[#9c3d24] sm:text-4xl">{recipe.title}</h3>
                       <p className="mt-4 max-w-2xl text-base leading-7 text-black/58">{recipe.subtitle}</p>
                       <span className="mt-5 inline-block text-xs font-semibold uppercase tracking-[0.16em] text-[#9c3d24]">Cook the recipe →</span>
@@ -89,7 +73,7 @@ export default function RecipesPage() {
           <div className="grid gap-12 lg:grid-cols-[.7fr_1.3fr] lg:gap-20">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#9c3d24]">Guides</p>
-              <h2 className="mt-5 font-serif text-4xl leading-[1.05] sm:text-5xl">Deeper objects from the same world.</h2>
+              <h2 className="mt-5 font-serif text-4xl leading-[1.05] sm:text-5xl">A little more help in the kitchen.</h2>
               <p className="mt-6 max-w-xl text-base leading-7 text-black/58">
                 Some ideas need more room than a recipe page. Guides can hold the full process, variations, visual instruction, and the details worth keeping.
               </p>
@@ -114,59 +98,61 @@ export default function RecipesPage() {
                   </Link>
                 </div>
               </article>
-              {productsLoading ? (
-                <div className="border-y border-black/15 py-10 text-sm text-black/45">Checking the guide shelf…</div>
-              ) : productsError ? (
-                <div className="border-y border-black/15 py-10" role="status">
-                  <p className="font-serif text-3xl leading-[1.12]">The archive shelf could not load.</p>
-                  <p className="mt-4 text-base leading-7 text-black/58">The free Better Taco Night guide above is still available. The older guide listings can be checked again later.</p>
-                </div>
-              ) : products.length > 0 ? (
-                <div className="border-y border-black/15">
-                  {products.map((product) => {
-                    const imageUrl = productImageUrl(product);
-                    return (
-                      <article key={product.id} className="grid gap-6 border-b border-black/10 py-8 last:border-b-0 sm:grid-cols-[160px_1fr_auto] sm:items-center">
-                        <div className="relative aspect-[4/3] overflow-hidden bg-black/5">
-                          {imageUrl ? (
-                            <Image
-                              src={imageUrl}
-                              alt={product.name}
-                              fill
-                              sizes="160px"
-                              className="object-cover"
-                              unoptimized={imageUrl.startsWith('http')}
-                            />
-                          ) : (
-                            <div className="flex h-full items-center justify-center px-4 text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-black/32">Wine With Pete Guide</div>
-                          )}
-                        </div>
-                        <div>
-                          <h3 className="font-serif text-3xl leading-[1.08]">{product.name}</h3>
-                          {product.description && <p className="mt-3 max-w-xl text-sm leading-6 text-black/56">{product.description}</p>}
-                          <p className="mt-3 text-sm font-medium text-[#9c3d24]">Free-access release in preparation · Download not yet available</p>
-                        </div>
-                        <Link
-                          href="/join"
-                          className="inline-flex min-h-11 items-center justify-center border border-[#9c3d24] px-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9c3d24] transition-colors hover:bg-[#9c3d24] hover:text-white"
-                        >
-                          Get updates
-                        </Link>
-                      </article>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="border-y border-black/15 py-10">
-                  <p className="font-serif text-3xl leading-[1.12]">More guides are being prepared.</p>
-                  <p className="mt-4 max-w-2xl text-base leading-7 text-black/58">
-                    New guides will appear here when they are ready to be useful—not simply because the site needs more products.
-                  </p>
-                  <Link href="/join" className="mt-6 inline-block border-b border-[#9c3d24] pb-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#9c3d24]">
-                    Join the Founding Table for new releases →
-                  </Link>
-                </div>
-              )}
+              <PublicListing
+                path="/api/products?category=digital"
+                validate={validItem}
+                loading="Checking the guide shelf…"
+                unavailable="We couldn’t load the older guides."
+                retryLabel="Retry guides"
+                fallback={<Link href="/explore" className="inline-flex min-h-12 items-center text-[#87341f] underline underline-offset-4">Browse the free collection →</Link>}
+              >
+                {products => products.length > 0 ? (
+                  <div className="border-y border-black/15">
+                    {products.map((product) => {
+                      const imageUrl = productImageUrl(product);
+                      return (
+                        <article key={product.id} className="grid gap-6 border-b border-black/10 py-8 last:border-b-0 sm:grid-cols-[160px_1fr_auto] sm:items-center">
+                          <div className="relative aspect-[4/3] overflow-hidden bg-black/5">
+                            {imageUrl ? (
+                              <Image
+                                src={imageUrl}
+                                alt={product.name}
+                                fill
+                                sizes="160px"
+                                className="object-cover"
+                                unoptimized={imageUrl.startsWith('http')}
+                              />
+                            ) : (
+                              <div className="flex h-full items-center justify-center px-4 text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-black/65">Wine With Pete Guide</div>
+                            )}
+                          </div>
+                          <div>
+                            <h3 className="font-serif text-3xl leading-[1.08]">{product.name}</h3>
+                            {product.description && <p className="mt-3 max-w-xl text-sm leading-6 text-black/56">{product.description}</p>}
+                            <p className="mt-3 text-sm font-medium text-[#9c3d24]">Free-access release in preparation · Download not yet available</p>
+                          </div>
+                          <Link
+                            href="/join"
+                            className="inline-flex min-h-11 items-center justify-center border border-[#9c3d24] px-5 text-xs font-semibold uppercase tracking-[0.16em] text-[#9c3d24] transition-colors hover:bg-[#9c3d24] hover:text-white"
+                          >
+                            Get updates
+                          </Link>
+                        </article>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="border-y border-black/15 py-10">
+                    <p className="font-serif text-3xl leading-[1.12]">More guides are being prepared.</p>
+                    <p className="mt-4 max-w-2xl text-base leading-7 text-black/58">
+                      Try a field recipe above or explore the free tasting and gathering guides.
+                    </p>
+                    <Link href="/join" className="mt-6 inline-block border-b border-[#9c3d24] pb-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#9c3d24]">
+                      Join the Founding Table for new releases →
+                    </Link>
+                  </div>
+                )}
+              </PublicListing>
             </div>
           </div>
         </div>

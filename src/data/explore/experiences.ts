@@ -28,6 +28,7 @@ export type Experience = {
   primaryHref: string;
   status: PublicationStatus;
   previewLabel?: string;
+  printHint?: string; // A print control in the experience, without a separate print page.
   minutes?: number;
   spotlight?: string;
   rank: number;
@@ -59,6 +60,7 @@ export const experiences: readonly Experience[] = [
     eyebrow: 'Field recipe · From the fire',
     summary: 'Smoke, lime, chipotle and cilantro. A recipe built for summer tables and eating with your hands.',
     note: 'Existing public field recipe.',
+    printHint: 'Open the recipe and choose “Print recipe.”',
     intents: ['cook', 'gather'],
     tags: ['wings', 'fire', 'grill', 'chicken', 'outdoors', 'summer', 'chipotle'],
     links: [
@@ -75,7 +77,7 @@ export const experiences: readonly Experience[] = [
     summary: 'Start with one drink, five gentle steps, and a tasting note in your own words—without wine expertise.',
     note: 'A self-guided tasting lesson to notice, describe, revisit, and share what is in your glass.',
     intents: ['taste'],
-    tags: ['wine', 'tasting', 'beginner', 'learn', 'notice', 'observe', 'sensory', 'reflection', 'nonalcoholic'],
+    tags: ['wine', 'tasting', 'beginner', 'learn', 'notice', 'observe', 'sensory', 'reflection', 'tea', 'juice', 'tasting notes', 'nonalcoholic', 'non-alcoholic'],
     links: [
       { format: 'interactive', label: 'Try the tasting lesson', href: '/guides/learn-to-notice-wine' },
       { format: 'print', label: 'Blank tasting card', href: '/guides/learn-to-notice-wine/print' },
@@ -93,7 +95,8 @@ export const experiences: readonly Experience[] = [
     summary: 'Start with an evening you remember. Shape a gathering of your own, then take a simple Table Score into the real world.',
     note: 'A free, self-guided host experience. Your draft stays in your browser and can be downloaded or printed.',
     intents: ['gather'],
-    tags: ['table', 'gathering', 'host', 'hosting', 'dinner', 'communal', 'hospitality', 'conversation', 'friends', 'plan', 'table score'],
+    printHint: 'Choose “Print your score” after planning your table.',
+    tags: ['table', 'gathering', 'host', 'hosting', 'dinner party', 'communal', 'hospitality', 'conversation', 'friends', 'plan', 'table score'],
     links: [
       { format: 'interactive', label: 'Design your gathering', href: '/guides/set-a-table' },
     ],
@@ -111,7 +114,7 @@ export const experiences: readonly Experience[] = [
     note: 'A look back at the dinner, with photos and selections from the menu.',
     intents: ['taste', 'gather', 'read'],
     tags: ['wine', 'vertical', 'tasting', 'red wine', 'Bordeaux', 'Margaux', '2015', '2016', '2017', '2018',
-      'mushroom toast', 'pear', 'prosciutto', 'New York strip', 'duck-fat potatoes', 'broccolini', 'cheese', 'chocolate tart', 'dessert'],
+      'dinner party', 'mushroom toast', 'pear', 'prosciutto', 'New York strip', 'duck-fat potatoes', 'broccolini', 'cheese', 'chocolate tart', 'dessert'],
     links: [
       { format: 'story', label: 'Read the table story', href: '/tables/chateau-giscours-vertical' },
     ],
@@ -127,7 +130,7 @@ export const experiences: readonly Experience[] = [
     summary: 'Korean barbecue bowls, four sauces, and what happened when everyone helped build the meal.',
     note: 'Historical table story. There is no standalone cooking guide for this dinner yet.',
     intents: ['gather', 'read'],
-    tags: ['Korean', 'barbecue', 'BBQ', 'bowls', 'sauces', 'hosting', 'choice', 'table'],
+    tags: ['Korean', 'barbecue', 'BBQ', 'dinner party', 'bowls', 'sauces', 'hosting', 'choice', 'table'],
     links: [
       { format: 'story', label: 'Read the table story', href: '/tables/seoul-bowl-table' },
     ],

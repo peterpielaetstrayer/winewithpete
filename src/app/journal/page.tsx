@@ -1,13 +1,14 @@
+import { editorialMetadata } from '@/lib/editorial-metadata';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = editorialMetadata({
   title: 'Journal | Wine With Pete',
   description:
     'The Wine With Pete Journal: tables, essays, recipes, guides, and field notes from a world built around food, wine, fire, hospitality, and conversation.',
   alternates: { canonical: '/journal' },
-};
+}, 'wine');
 
 const sections = [
   {

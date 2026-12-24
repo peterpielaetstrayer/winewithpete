@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Mail } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { PublicListing } from '@/components/public-listing';
 
 import { EventCard } from '@/components/event-card';
 import { GatheringInterestForm } from '@/components/gathering-interest-form';
@@ -12,29 +12,11 @@ import type { Event } from '@/lib/types';
 
 const contactMailto = buildInquiryMailto('Wine With Pete — Gathering Inquiry');
 
+function validItem(item: Event) {
+  return item.id != null && typeof item.title === 'string' && Number.isFinite(Date.parse(item.event_date));
+}
+
 export default function GatheringsPage() {
-  const [events, setEvents] = useState<Event[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [eventsError, setEventsError] = useState(false);
-
-  useEffect(() => {
-    const fetchEvents = async () => {
-      try {
-        const response = await fetch('/api/events');
-        if (!response.ok) throw new Error('Table calendar unavailable');
-        const data = await response.json();
-        setEvents(data.data || data.events || []);
-      } catch (error) {
-        console.error('Failed to fetch events:', error);
-        setEventsError(true);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchEvents();
-  }, []);
-
   return (
     <div className="bg-[#f4efe7] text-[#211d19]">
       <section className="border-b border-black/10 px-5 py-20 sm:px-8 md:px-12 md:py-28 lg:px-16">
@@ -137,25 +119,27 @@ export default function GatheringsPage() {
               <h2 className="mt-5 font-serif text-4xl leading-[1.05] sm:text-5xl">When the next table opens, it will live here.</h2>
             </div>
             <div>
-              {loading ? (
-                <div className="border-y border-black/15 py-12 text-sm text-black/48">Checking the table calendar…</div>
-              ) : eventsError ? (
-                <div className="border-y border-black/15 py-10" role="status">
-                  <p className="font-serif text-3xl leading-[1.12]">The calendar could not load.</p>
-                  <p className="mt-4 text-base leading-7 text-black/58">Please check back shortly. You can still raise your hand below if you are interested in a future table.</p>
-                </div>
-              ) : events.length > 0 ? (
-                <div className="grid gap-6 md:grid-cols-2">
-                  {events.map((event) => <EventCard key={event.id} event={event} />)}
-                </div>
-              ) : (
-                <div className="border-y border-black/15 py-10">
-                  <p className="font-serif text-3xl leading-[1.12]">Nothing public is on the calendar right now.</p>
-                  <p className="mt-5 max-w-2xl text-base leading-7 text-black/58">
-                    Community Tables are seasonal and place-dependent. Add your name below and we&apos;ll know where people are interested in gathering next.
-                  </p>
-                </div>
-              )}
+              <PublicListing
+                path="/api/events"
+                validate={validItem}
+                loading="Checking the table calendar…"
+                unavailable="We couldn’t check upcoming dates."
+                retryLabel="Retry calendar"
+                fallback={<a href="/guides/set-a-table" className="inline-flex min-h-12 items-center text-[#87341f] underline underline-offset-4">Plan your own gathering →</a>}
+              >
+                {events => events.length > 0 ? (
+                  <div className="grid gap-6 md:grid-cols-2">
+                    {events.map((event) => <EventCard key={event.id} event={event} />)}
+                  </div>
+                ) : (
+                  <div className="border-y border-black/15 py-10">
+                    <p className="font-serif text-3xl leading-[1.12]">Nothing public is on the calendar right now.</p>
+                    <p className="mt-5 max-w-2xl text-base leading-7 text-black/58">
+                      Community Tables are seasonal and place-dependent. Add your name below and we&apos;ll know where people are interested in gathering next.
+                    </p>
+                  </div>
+                )}
+              </PublicListing>
             </div>
           </div>
         </div>

@@ -1,13 +1,15 @@
+import { editorialMetadata } from '@/lib/editorial-metadata';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
+import { GatheringPaths } from '@/components/gathering-paths';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = editorialMetadata({
   title: 'Gather | Wine With Pete',
   description:
     'Ways to gather with Wine With Pete: privately hosted Signature Tables, custom Gathering Blueprints, and occasional Community Tables.',
   alternates: { canonical: '/gather' },
-};
+}, 'table');
 
 const pathways = [
   {
@@ -35,9 +37,9 @@ const pathways = [
 export default function GatherPage() {
   return (
     <div className="bg-[#f4efe7] text-[#211d19]">
-      <section className="border-b border-black/10 px-5 py-20 sm:px-8 md:px-12 md:py-28 lg:px-16">
+      <section className="border-b border-black/10 px-5 py-12 sm:px-8 md:px-12 md:py-20 lg:px-16">
         <div className="mx-auto max-w-7xl">
-          <div className="grid gap-12 lg:grid-cols-[.72fr_1.28fr] lg:items-end lg:gap-20">
+          <div className="grid gap-6 lg:grid-cols-[.72fr_1.28fr] lg:items-end lg:gap-20">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[#9c3d24]">Gather</p>
               <h1 className="mt-5 max-w-[10ch] font-serif text-5xl font-medium leading-[.98] tracking-[-0.035em] sm:text-6xl md:text-7xl">
@@ -46,10 +48,11 @@ export default function GatherPage() {
             </div>
             <div className="max-w-2xl lg:justify-self-end">
               <p className="font-crimson text-2xl leading-9 text-black/72 sm:text-[1.65rem] sm:leading-10">
-                The best gatherings are not complicated for the sake of being impressive. They are intentional about who is there, what is shared, how the evening moves, and what people carry home with them.
+                Start with the people you want to see. What would you like to share with them?
               </p>
             </div>
           </div>
+          <GatheringPaths />
         </div>
       </section>
 
@@ -134,9 +137,6 @@ export default function GatherPage() {
             <p className="mt-5 max-w-2xl text-lg leading-8 text-black/62">
               Start with the kind of gathering you want to create. We can figure out the table from there.
             </p>
-            <a href="/guides/set-a-table" className="mt-5 inline-flex min-h-11 items-center gap-2 border-b border-[#9c3d24] text-sm font-semibold text-[#86341e] hover:text-[#672718] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9c3d24]">
-              Plan it yourself with the free guide <span aria-hidden="true">→</span>
-            </a>
           </div>
           <div className="flex flex-col gap-4 sm:flex-row">
             <Link href="/signature-table" className="inline-flex min-h-12 items-center justify-center bg-[#9c3d24] px-6 text-xs font-semibold uppercase tracking-[0.18em] text-white">

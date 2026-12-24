@@ -1,12 +1,13 @@
+import { editorialMetadata } from '@/lib/editorial-metadata';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = editorialMetadata({
   title: 'The Seoul Bowl Table | Wine With Pete',
   description:
     'A Wine With Pete table note on Korean barbecue bowls, four sauces, shared choice, and designing a dinner that invites everyone into the middle.',
   alternates: { canonical: '/tables/seoul-bowl-table' },
-};
+}, 'seoul');
 
 const principles = [
   {

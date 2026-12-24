@@ -40,7 +40,7 @@ test('the curated collection leads with published work and keeps the test kitche
 test('task intentions and delivery formats intersect without duplicating entries', () => {
   assert.deepEqual(queryExperiences(experiences, { intent: 'taste' }).map(item => item.id), ['learn-to-notice-wine', 'giscours-vertical']);
   assert.deepEqual(queryExperiences(experiences, { intent: 'read' }).map(item => item.id), ['giscours-vertical', 'seoul-bowl-table']);
-  assert.deepEqual(queryExperiences(experiences, { format: 'print' }).map(item => item.id), ['learn-to-notice-wine', 'better-taco-night']);
+  assert.deepEqual(queryExperiences(experiences, { format: 'print' }).map(item => item.id), ['chipotle-lime-fire-wings', 'learn-to-notice-wine', 'set-a-table', 'better-taco-night']);
   assert.deepEqual(queryExperiences(experiences, { intent: 'gather' }).map(item => item.id), [
     'set-a-table', 'seoul-bowl-table', 'chipotle-lime-fire-wings', 'giscours-vertical', 'better-taco-night',
   ]);
@@ -86,4 +86,17 @@ test('integrity checks identify duplicate IDs, paths and unsupported sources', (
   const issues = validateCatalog([{ ...original, primaryHref: 'https://private.example' }, original, original]);
   assert.ok(issues.some(issue => issue.includes('Nonlocal primary destination')));
   assert.ok(issues.some(issue => issue.includes('Duplicate experience id')));
+});
+
+test('reader words find the tasting lesson and the free host planner', () => {
+  const ids = term => queryExperiences(experiences, { term }).map(item => item.id);
+  for (const term of ['tea', 'Tea?', 'juice', 'tasting notes', 'non-alcoholic', 'nonalcoholic', 'tea / juice']) {
+    assert.deepEqual(ids(term), ['learn-to-notice-wine'], term);
+  }
+  assert.equal(ids('dinner party')[0], 'set-a-table');
+  assert.equal(ids('chipotle-lime')[0], 'chipotle-lime-fire-wings');
+  assert.deepEqual(ids('Chateau Giscours'), ['giscours-vertical']);
+  assert.deepEqual(ids('Korean BBQ'), ['seoul-bowl-table']);
+  assert.deepEqual(ids('printable'), queryExperiences(experiences, { format: 'print' }).map(item => item.id));
+  assert.deepEqual(queryExperiences(experiences, { intent: 'read', format: 'print' }), []);
 });
